@@ -68,6 +68,7 @@ spring:
     username: user
     password: ***REMOVED***
 
+
   jpa:
     show-sql: false
     hibernate:
