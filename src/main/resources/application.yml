@@ -45,7 +45,7 @@ spring:
             client-id: Ov23li5J8FK2zQimI1DB
             client-secret: ***REMOVED***
             authorization-grant-type: authorization_code
-            redirect-uri: http://localhost:8081/api/login/oauth2/code/github
+            redirect-uri: http://3.35.210.236:8081/api/login/oauth2/code/github
             scope: read:user, user:email
 
         provider: #네이버의 provider는 등록되어 있지 않아 사용자가 등록해야된다.
