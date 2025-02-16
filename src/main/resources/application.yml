@@ -26,7 +26,7 @@ springdoc:
 
 file:
   upload:
-    path: uploads\\ # 파일 업로드 기본 경로
+    path: ${FILE_UPLOAD_PATH:/uploads/}  # 기본값: /uploads/
 
 jwt:
-  secret: ***REMOVED***
+  secret: ${JWT_SECRET:default-secret-key}  # 기본값 설정
