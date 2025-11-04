@@ -1,23 +1,20 @@
 package com.example.toyauth.app.user.controller;
 
 
-import com.example.toyauth.app.auth.domain.MyUserDetails;
-import com.example.toyauth.app.auth.domain.dto.LoginRequestDto;
 import com.example.toyauth.app.common.annotation.CheckUserOwn;
 import com.example.toyauth.app.common.annotation.CheckUserOwnOrAdmin;
+import com.example.toyauth.app.common.annotation.CurrentUserId;
 import com.example.toyauth.app.user.domain.dto.UserCreateDto;
-import com.example.toyauth.app.user.domain.dto.UserDto;
+import com.example.toyauth.app.user.domain.dto.UserReponse;
 import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
 import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import com.example.toyauth.app.user.service.EmailVerificationService;
 import com.example.toyauth.app.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "UserController", description = "사용자 로그인")
@@ -41,8 +38,16 @@ public class UserController {
     @Operation(summary = "단일 사용자 조회",
             tags = "UserController")
     @CheckUserOwnOrAdmin
-    public ResponseEntity<UserDto.Get> getUser(@PathVariable Long userId) {
+    public ResponseEntity<UserReponse.Get> getUser(@PathVariable Long userId) {
         return ResponseEntity.ok(userService.getUser(userId));
+    }
+
+    @GetMapping("/{userId}/profile")
+    @Operation(summary = "사용자 프로필 조회", tags = "UserController")
+    public ResponseEntity<UserReponse.UserProfile> getUser(@PathVariable Long userId,
+        @CurrentUserId(required = false) Long currentUserId) {
+
+        return ResponseEntity.ok(userService.getUserProfile(userId, currentUserId));
     }
 
     @PutMapping(value = "/{userId}/password")
@@ -58,7 +63,7 @@ public class UserController {
     @PutMapping(value = "/{userId}")
     @Operation(summary = "유저 정보 변경", tags = "UserController")
     @CheckUserOwnOrAdmin
-    public ResponseEntity<UserDto.Get> updateUser(
+    public ResponseEntity<UserReponse.Get> updateUser(
             @PathVariable Long userId,
             @RequestBody @Valid UserUpdateDto userUpdateDto) {
 

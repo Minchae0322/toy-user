@@ -8,7 +8,7 @@ import lombok.Data;
 
 @Data
 @Builder
-public class AttachmentFileDto {
+public class AttachmentFileResponse {
 
   @Schema(description = "첨부 파일 아이디")
   private Long id;
@@ -32,8 +32,8 @@ public class AttachmentFileDto {
   private String fileExplain;
 
 
-  public static AttachmentFileDto from(AttachmentFile attachmentFile) {
-    return AttachmentFileDto.builder()
+  public static AttachmentFileResponse from(AttachmentFile attachmentFile) {
+    return AttachmentFileResponse.builder()
         .id(attachmentFile.getId())
         .fileCode(attachmentFile.getFileCode())
         .orgFileNm(attachmentFile.getOrgFileNm())

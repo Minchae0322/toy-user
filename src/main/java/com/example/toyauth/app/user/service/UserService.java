@@ -7,8 +7,9 @@ import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
 import com.example.toyauth.app.file.domain.AttachmentFile;
-import com.example.toyauth.app.file.domain.dto.AttachmentFileDto;
+import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
+import com.example.toyauth.app.follow.repository.FollowRepository;
 import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.domain.dto.*;
 import com.example.toyauth.app.user.repository.UserRepository;
@@ -29,6 +30,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final FollowRepository followRepository;
     private final AttachmentFileRepository attachmentFileRepository;
 
     public Long createUser(UserCreateDto userCreateDto) {
@@ -41,18 +43,30 @@ public class UserService {
     }
 
 
-    public UserDto.Get getUser(Long userId) {
+    public UserReponse.Get getUser(Long userId) {
         User user = findUserByIdAndActivated(userId);
 
-        return UserDto.Get.of(user);
+        return UserReponse.Get.of(user);
     }
 
-    public UserDto.Get updateUser(Long userId, UserUpdateDto userUpdateDto) {
+
+    public UserReponse.UserProfile getUserProfile(Long userId, Long currentUserId) {
+        User user = findUserByIdAndActivated(userId);
+
+        Boolean isFollowing = Optional.ofNullable(currentUserId)
+            .map(followingId -> followRepository.existsByFollowerIdAndFollowingId(userId, followingId))
+            .orElse(false);
+
+        return UserReponse.UserProfile.of(user, isFollowing);
+    }
+
+
+    public UserReponse.Get updateUser(Long userId, UserUpdateDto userUpdateDto) {
         User user = findUserByIdAndActivated(userId);
 
         user.update(userUpdateDto);
 
-        return UserDto.Get.of(user);
+        return UserReponse.Get.of(user);
     }
 
     public Long changePassword(Long userId, UserPasswordChangeDto passwordChangeDto) {
@@ -71,9 +85,10 @@ public class UserService {
     public UserExternalDto getUserForExternal(Long userId) {
         User user = findUserByIdAndActivated(userId);
 
-        AttachmentFileDto profileFileDto = Optional.ofNullable(user.getProfileImgId())
+        AttachmentFileResponse profileFileDto = Optional.ofNullable(
+                user.getAttachmentFile().get(0).getId())
             .flatMap(attachmentFileRepository::findById)
-            .map(AttachmentFileDto::from)
+            .map(AttachmentFileResponse::from)
             .orElse(null);
 
         return UserExternalDto.from(user, profileFileDto);
@@ -82,23 +97,12 @@ public class UserService {
     public List<UserExternalDto> getUsersForExternal(List<Long> userIds) {
         List<User> users = userRepository.findAllByIdInAndActivated(userIds, true);
 
-        List<Long> profileImageIds = users.stream()
-            .map(User::getProfileImgId)
-            .filter(Objects::nonNull)
-            .distinct()
-            .toList();
-
-        Map<Long, AttachmentFile> profileImageMap = profileImageIds.isEmpty()
-            ? Collections.emptyMap()
-            : attachmentFileRepository.findAllById(profileImageIds)
-                .stream()
-                .collect(toMap(AttachmentFile::getId, identity()));
-
         return users.stream()
             .map(user -> {
-                AttachmentFileDto profileFileDto = Optional.ofNullable(user.getProfileImgId())
-                    .map(profileImageMap::get)
-                    .map(AttachmentFileDto::from)
+                AttachmentFileResponse profileFileDto = Optional.ofNullable(
+                        user.getAttachmentFile())
+                    .filter(attachmentFiles -> !attachmentFiles.isEmpty())
+                    .map(files -> AttachmentFileResponse.from(files.get(0)))
                     .orElse(null);
 
                 return UserExternalDto.from(user, profileFileDto);

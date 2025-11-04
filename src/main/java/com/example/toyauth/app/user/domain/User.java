@@ -2,10 +2,13 @@ package com.example.toyauth.app.user.domain;
 
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.enumuration.Role;
+import com.example.toyauth.app.file.domain.AttachmentFile;
+import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.user.domain.dto.UserEncodeDto;
 import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
+import java.util.ArrayList;
 import lombok.*;
 import org.hibernate.annotations.Comment;
 import org.hibernate.annotations.DynamicInsert;
@@ -45,9 +48,13 @@ public class User {
     @Comment("사용자 이메일")
     private String email;
 
-    @Column
+    @Column(length = 20)
     @Comment("사용자 닉네임")
     private String nickname;
+
+    @Column(name = "description", length = 100)
+    @Comment("사용자 소개")
+    private String description;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -76,11 +83,20 @@ public class User {
     private LocalDateTime updatedAt;
 
     @Column(name = "profile_img_id")
+    @OneToMany(fetch = FetchType.LAZY)
     @Comment("사용자 프로필 이미지 첨부파일 아이디")
-    private Long profileImgId;
+    private List<AttachmentFile> attachmentFile;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<UserRegion> userRegions;
+
+    @OneToMany(mappedBy = "follower", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Comment("내가 팔로우하는 사람들")
+    private List<Follow> followings = new ArrayList<>();
+
+    @OneToMany(mappedBy = "following", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Comment("나를 팔로우하는 사람들")
+    private List<Follow> followers = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
