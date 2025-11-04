@@ -117,9 +117,5 @@ public class User {
         if (Objects.nonNull(userUpdateDto.nickname())) {
             this.nickname = userUpdateDto.nickname();
         }
-
-        if (Objects.nonNull(userUpdateDto.profileImgId())) {
-            this.profileImgId = userUpdateDto.profileImgId();
-        }
     }
 }
