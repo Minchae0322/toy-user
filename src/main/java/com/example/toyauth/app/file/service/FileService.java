@@ -5,7 +5,7 @@ import com.example.toyauth.app.common.enumuration.StorageType;
 import com.example.toyauth.app.common.exception.FileException;
 import com.example.toyauth.app.common.exception.impl.FileErrorCode;
 import com.example.toyauth.app.file.domain.AttachmentFile;
-import com.example.toyauth.app.file.domain.dto.AttachmentFileDto;
+import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
 import org.springframework.core.io.Resource;
 import java.time.LocalDateTime;
@@ -43,7 +43,7 @@ public class FileService {
    * 파일 업로드
    */
   @Transactional
-  public AttachmentFileDto uploadFile(MultipartFile file, FileCode fileCode, String fileExplain) {
+  public AttachmentFileResponse uploadFile(MultipartFile file, FileCode fileCode, String fileExplain) {
     validateFile(file);
     String originalFilename = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
     String storeFileName = generateStoreFileName(originalFilename);
@@ -66,7 +66,7 @@ public class FileService {
 
       AttachmentFile savedFile = attachmentFileRepository.save(attachmentFile);
       log.info("파일 업로드 성공 - ID: {}, 파일명: {}", savedFile.getId(), originalFilename);
-      return AttachmentFileDto.from(savedFile);
+      return AttachmentFileResponse.from(savedFile);
 
     } catch (Exception e) {
       log.error("파일 업로드 실패: {}", originalFilename, e);
@@ -95,11 +95,11 @@ public class FileService {
    * 파일 정보 조회
    */
   @Transactional(readOnly = true)
-  public AttachmentFileDto getFileInfo(Long fileId) {
+  public AttachmentFileResponse getFileInfo(Long fileId) {
     AttachmentFile file = attachmentFileRepository.findById(fileId)
         .orElseThrow(() -> new FileException(FileErrorCode.FILE_NOT_FOUND, "ID: " + fileId));
 
-    return AttachmentFileDto.from(file);
+    return AttachmentFileResponse.from(file);
   }
 
   /**

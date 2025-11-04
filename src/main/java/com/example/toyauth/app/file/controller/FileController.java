@@ -4,7 +4,7 @@ import static com.example.toyauth.app.common.util.FileUtil.determineContentType;
 import static com.example.toyauth.app.common.util.FileUtil.encodeFileName;
 
 import com.example.toyauth.app.common.enumuration.FileCode;
-import com.example.toyauth.app.file.domain.dto.AttachmentFileDto;
+import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.service.FileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,7 +39,7 @@ public class FileController {
 
   @Operation(summary = "파일 업로드", description = "파일을 업로드하고 파일 정보를 반환합니다.")
   @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-  public ResponseEntity<AttachmentFileDto> uploadFile(
+  public ResponseEntity<AttachmentFileResponse> uploadFile(
       @Parameter(description = "업로드할 파일", required = true)
       @RequestParam("file") MultipartFile file,
 
@@ -50,7 +50,7 @@ public class FileController {
       @RequestParam(value = "fileExplain", required = false) String fileExplain
   ) {
 
-    AttachmentFileDto uploadedFile = fileService.uploadFile(file, fileCode, fileExplain);
+    AttachmentFileResponse uploadedFile = fileService.uploadFile(file, fileCode, fileExplain);
     return ResponseEntity.ok(uploadedFile);
   }
 
@@ -63,7 +63,7 @@ public class FileController {
   ) {
     // Service에서 예외 발생 시 GlobalExceptionHandler가 처리
     Resource resource = fileService.loadFileAsResource(fileId);
-    AttachmentFileDto fileInfo = fileService.getFileInfo(fileId);
+    AttachmentFileResponse fileInfo = fileService.getFileInfo(fileId);
 
     // Content-Type 결정
     String contentType = determineContentType(resource, request);
