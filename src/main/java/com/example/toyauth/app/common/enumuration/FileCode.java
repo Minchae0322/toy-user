@@ -14,7 +14,8 @@ public enum FileCode {
     PRODUCT("PRODUCT", "제품 업로드 파일"),
     SALE("SALE", "판매 게시글 이미지"),
     FEED("FEED","피드 업로드 이미지"),
-    BATTLE("BATTLE", "배틀 업로드 이미지")
+    BATTLE("BATTLE", "배틀 업로드 이미지"),
+    BATTLE_ITEM("BATTLE_ITEM", "배틀 아이템 업로드 이미지")
     ;
 
     private String title;

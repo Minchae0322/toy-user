@@ -84,9 +84,9 @@ public class UserService {
     public UserExternalDto getUserForExternal(Long userId) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
-        AttachmentFileResponse profileFileDto = Optional.ofNullable(
-                user.getAttachmentFile().get(0).getId())
-            .flatMap(attachmentFileRepository::findById)
+        AttachmentFileResponse profileFileDto = Optional.ofNullable(user.getAttachmentFile())
+            .filter(attachmentFiles -> !attachmentFiles.isEmpty())
+            .map(attachmentFiles -> attachmentFiles.get(0))
             .map(AttachmentFileResponse::from)
             .orElse(null);
 

@@ -58,7 +58,10 @@ public class UserReponse {
                 .followerCount(user.getFollowers().size())
                 .followingCount(user.getFollowings().size())
                 .isFollowing(isFollowing)
-                .profilePicture(AttachmentFileResponse.from(user.getAttachmentFile().get(0)))
+                .profilePicture(user.getAttachmentFile().stream()
+                    .findFirst()
+                    .map(AttachmentFileResponse::from)
+                    .orElse(null))
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();
