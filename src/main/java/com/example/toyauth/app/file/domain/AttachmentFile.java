@@ -1,8 +1,18 @@
 package com.example.toyauth.app.file.domain;
 
+import com.example.toyauth.app.base.BaseEntity;
 import com.example.toyauth.app.common.enumuration.FileCode;
-import jakarta.persistence.*;
+import com.example.toyauth.app.common.enumuration.StorageType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -11,14 +21,14 @@ import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
 @Getter
-@SuperBuilder
+@Builder
 @DynamicInsert
 @DynamicUpdate
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
 @Table(name = "tb_attch_file")
-public class AttachmentFile {
+public class AttachmentFile extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,8 +56,15 @@ public class AttachmentFile {
     @Comment("파일 사이즈")
     private Long fileSize;
 
+    @Comment("파일 확장자")
+    private String fileExt;
+
     @Column(name = "file_explain", length = 2000)
     @Comment("파일 설명")
     private String fileExplain;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "storage_type", length = 20)
+    @Comment("저장소 타입 (LOCAL, S3 등)")
+    private StorageType storageType;
 }
