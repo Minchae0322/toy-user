@@ -5,8 +5,8 @@ import com.example.toyauth.app.common.annotation.CheckUserOwn;
 import com.example.toyauth.app.common.annotation.CheckUserOwnOrAdmin;
 import com.example.toyauth.app.common.annotation.CurrentUserId;
 import com.example.toyauth.app.user.domain.dto.UserCreateDto;
-import com.example.toyauth.app.user.domain.dto.UserReponse;
 import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
+import com.example.toyauth.app.user.domain.dto.UserReponse;
 import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import com.example.toyauth.app.user.service.EmailVerificationService;
 import com.example.toyauth.app.user.service.UserService;
@@ -15,7 +15,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "UserController", description = "사용자 로그인")
 @RestController
@@ -78,6 +84,15 @@ public class UserController {
         emailVerificationService.sendVerificationCode(userEmail);
 
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{userId}/follow")
+    @Operation(summary = "팔로우 토글 (팔로우/언팔로우)", tags = "UserController")
+    public ResponseEntity<UserReponse.FollowToggle> toggleFollow(
+        @PathVariable Long userId,
+        @CurrentUserId Long currentUserId) {
+
+        return ResponseEntity.ok(userService.toggleFollow(currentUserId, userId));
     }
 
 }

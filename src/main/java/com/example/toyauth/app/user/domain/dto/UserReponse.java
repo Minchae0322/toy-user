@@ -5,7 +5,9 @@ import com.example.toyauth.app.common.enumuration.Role;
 import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
 import com.example.toyauth.app.user.domain.User;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Data;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
@@ -63,6 +65,14 @@ public class UserReponse {
         }
 
     }
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    public static class FollowToggle {
+        private boolean isFollowing;  // 현재 팔로우 상태
+    }
+
 
     @Getter
     @Builder

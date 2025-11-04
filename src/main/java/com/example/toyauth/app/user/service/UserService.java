@@ -1,23 +1,22 @@
 package com.example.toyauth.app.user.service;
 
-import static java.util.function.UnaryOperator.identity;
-import static java.util.stream.Collectors.toMap;
-
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
-import com.example.toyauth.app.file.domain.AttachmentFile;
 import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
+import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.follow.repository.FollowRepository;
 import com.example.toyauth.app.user.domain.User;
-import com.example.toyauth.app.user.domain.dto.*;
+import com.example.toyauth.app.user.domain.dto.EncodableDto;
+import com.example.toyauth.app.user.domain.dto.UserCreateDto;
+import com.example.toyauth.app.user.domain.dto.UserEncodeDto;
+import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
+import com.example.toyauth.app.user.domain.dto.UserReponse;
+import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,14 +43,14 @@ public class UserService {
 
 
     public UserReponse.Get getUser(Long userId) {
-        User user = findUserByIdAndActivated(userId);
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         return UserReponse.Get.of(user);
     }
 
 
     public UserReponse.UserProfile getUserProfile(Long userId, Long currentUserId) {
-        User user = findUserByIdAndActivated(userId);
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         Boolean isFollowing = Optional.ofNullable(currentUserId)
             .map(followingId -> followRepository.existsByFollowerIdAndFollowingId(userId, followingId))
@@ -62,7 +61,7 @@ public class UserService {
 
 
     public UserReponse.Get updateUser(Long userId, UserUpdateDto userUpdateDto) {
-        User user = findUserByIdAndActivated(userId);
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         user.update(userUpdateDto);
 
@@ -70,7 +69,7 @@ public class UserService {
     }
 
     public Long changePassword(Long userId, UserPasswordChangeDto passwordChangeDto) {
-        User user = findUserByIdAndActivated(userId);
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         if(!passwordEncoder.matches(passwordChangeDto.oldPassword(), user.getPassword())) {
             throw new RestApiException(UserErrorCode.USER_NOT_EXIST);
@@ -83,7 +82,7 @@ public class UserService {
     }
 
     public UserExternalDto getUserForExternal(Long userId) {
-        User user = findUserByIdAndActivated(userId);
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         AttachmentFileResponse profileFileDto = Optional.ofNullable(
                 user.getAttachmentFile().get(0).getId())
@@ -111,7 +110,7 @@ public class UserService {
     }
 
     public Long resetPasswordAfterEmailVerification(Long userId, UserPasswordChangeDto passwordChangeDto) {
-        User user = findUserByIdAndActivated(userId);
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         UserEncodeDto userEncodeDto = getUserEncodeDto(passwordChangeDto);
         user.encode(userEncodeDto);
@@ -120,13 +119,43 @@ public class UserService {
     }
 
 
+    @Transactional
+    public UserReponse.FollowToggle toggleFollow(Long followerId, Long followingId) {
+        validateFollowRequest(followerId, followingId);
+
+        boolean isFollowing = followRepository.existsByFollowerIdAndFollowingId(followerId, followingId);
+
+        if (isFollowing) {
+            followRepository.deleteByFollowerIdAndFollowingId(followerId, followingId);
+        } else {
+            followRepository.save(createFollow(followerId, followingId));
+        }
+
+        return UserReponse.FollowToggle.builder()
+            .isFollowing(isFollowing)
+            .build();
+    }
+
+    private void validateFollowRequest(Long followerId, Long followingId) {
+        if (followerId.equals(followingId)) {
+            throw new IllegalArgumentException("자기 자신을 팔로우할 수 없습니다");
+        }
+    }
+
+    private Follow createFollow(Long followerId, Long followingId) {
+        return Follow.builder()
+            .follower(findUserByIdAndActivatedOrElseThrow(followerId))
+            .following(findUserByIdAndActivatedOrElseThrow(followingId))
+            .build();
+    }
+
     private UserEncodeDto getUserEncodeDto(EncodableDto encodableDto) {
         return UserEncodeDto.builder()
                 .encryptedPassword(passwordEncoder.encode(encodableDto.getPassword()))
                 .build();
     }
 
-    private User findUserByIdAndActivated(Long userId) {
+    private User findUserByIdAndActivatedOrElseThrow(Long userId) {
         return userRepository.findByIdAndActivated(userId, true)
                 .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_EXIST));
     }
