@@ -9,7 +9,7 @@ app:
 
 spring:
   profiles:
-    active: local # 기본 활성화 프로필 (dev)
+    active: ${SPRING_PROFILES_ACTIVE:local}
 
   mail:
     host: ${MAIL_HOST}
