@@ -1,6 +1,6 @@
 kakao:
   api:
-    key: ${KAKAO_API_KEY:default-kakao-key} # 환경 변수에서 가져오기
+    key: ${KAKAO_API_KEY}
 
 server:
   port: ${SERVER_PORT:8081}
@@ -8,37 +8,49 @@ server:
 spring:
   data:
     redis:
-      host: ${REDIS_HOST:redis-container} # 환경 변수 적용
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:} # 비밀번호가 없을 경우 기본값 비워둠
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD:}
       database: 0
       timeout: 2000
       ssl:
         enabled: false
+
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
   security:
     oauth2:
       client:
         registration:
           naver:
-            client-id: ${NAVER_CLIENT_ID:default-naver-client-id}
-            client-secret: ${NAVER_CLIENT_SECRET:default-naver-client-secret}
+            client-id: ${NAVER_CLIENT_ID}
+            client-secret: ${NAVER_CLIENT_SECRET}
             scope: name
             client-name: Naver
             authorization-grant-type: authorization_code
             redirect-uri: https://hityundong.com/api/login/oauth2/code/naver
 
           google:
-            client-id: ${GOOGLE_CLIENT_ID:default-google-client-id}
-            client-secret: ${GOOGLE_CLIENT_SECRET:default-google-client-secret}
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
             scope: email, profile
-            redirect-uri: https://hityundong.com/api/login/oauth2/code/google
+            redirect-uri: ${GOOGLE_REDIRECT_URI}
 
           github:
-            client-id: ${GITHUB_CLIENT_ID:default-github-client-id}
-            client-secret: ${GITHUB_CLIENT_SECRET:default-github-client-secret}
+            client-id: ${GITHUB_CLIENT_ID}
+            client-secret: ${GITHUB_CLIENT_SECRET}
             authorization-grant-type: authorization_code
-            redirect-uri: http://3.35.210.236:8081/api/login/oauth2/code/github
+            redirect-uri: ${GITHUB_REDIRECT_URI}
             scope: read:user, user:email
 
         provider:
@@ -56,11 +68,13 @@ spring:
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-    username: ${DB_USERNAME:default-db-user}
-    password: ${DB_PASSWORD:default-db-password}
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useSSL=false
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 10
+      connection-timeout: 30000
+      validation-timeout: 5000
       data-source-properties:
         rewriteBatchedStatements: true
         useUnicode: true
@@ -69,29 +83,32 @@ spring:
         useSSL: false
         requireSSL: false
         serverTimezone: Asia/Seoul
-        sessionVariables: character_set_results=utf8mb4
 
   jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect  # 필수!
     show-sql: false
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
         format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect  # 필수!
 
 value:
   server:
-    url: 3.35.210.106
+    url: ${VALUE_SERVER_URL}
 
 file:
   upload:
-    path: ${FILE_UPLOAD_PATH:/uploads/}  # 기본값: /uploads/
-    max-size: 10485760
-    allowed-extensions: jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx
+    path: ${FILE_UPLOAD_PATH}
+  max-size: 10485760
+  allowed-extensions: jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx
 
 jwt:
-  secret: ${JWT_SECRET:default-secret-key}  # 기본값 설정
+  secret: ${JWT_SECRET}
 
 app:
+  internal:
+    api-key: ${INTERNAL_API_KEY}
   oauth2:
-    frontend-callback-url: http://localhost:5173/oauth/callback # 프론트 jwt 콜백 url
+    frontend-callback-url: ${FRONTEND_CALLBACK_URL}
