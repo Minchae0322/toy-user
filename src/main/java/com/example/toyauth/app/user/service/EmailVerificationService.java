@@ -13,6 +13,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -39,20 +40,30 @@ public class EmailVerificationService {
 
     /**
      * 이메일 인증 코드 생성 및 전송
+     *
+     * @param email 인증 코드를 받을 이메일 주소
+     * @throws RestApiException 이메일이 이미 존재하거나, 발송 제한을 초과한 경우
      */
+    @Transactional(readOnly = true)
     public void sendVerificationCode(String email) {
-        boolean userExist = userRepository.existsByEmail(email);
-        if(userExist) {
+        // 이메일 중복 확인
+        if (userRepository.existsByEmail(email)) {
             throw new RestApiException(UserErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
+        // 발송 횟수 제한 검증 (24시간 내 5회)
         validateEmailSent(email);
 
+        // 6자리 랜덤 인증 코드 생성
         String code = generateVerificationCode();
 
-        setVerificationCode(email, code);
+        // 이메일 발송 (실패 시 예외 발생하여 이후 로직 실행 안 됨)
         sendEmail(email, code);
 
+        // 발송 성공 시 Redis에 인증 코드 저장 (5분 TTL)
+        setVerificationCode(email, code);
+
+        // 발송 횟수 증가 (첫 발송 시 24시간 TTL 설정)
         increaseSendCount(email);
     }
 
