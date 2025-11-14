@@ -12,7 +12,7 @@ import com.example.toyauth.app.user.domain.dto.EncodableDto;
 import com.example.toyauth.app.user.domain.dto.UserCreateDto;
 import com.example.toyauth.app.user.domain.dto.UserEncodeDto;
 import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
-import com.example.toyauth.app.user.domain.dto.UserReponse;
+import com.example.toyauth.app.user.domain.dto.UserResponse;
 import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -42,30 +42,30 @@ public class UserService {
     }
 
 
-    public UserReponse.Get getUser(Long userId) {
+    public UserResponse.Get getUser(Long userId) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
-        return UserReponse.Get.of(user);
+        return UserResponse.Get.of(user);
     }
 
 
-    public UserReponse.UserProfile getUserProfile(Long userId, Long currentUserId) {
+    public UserResponse.UserProfile getUserProfile(Long userId, Long currentUserId) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         Boolean isFollowing = Optional.ofNullable(currentUserId)
             .map(followingId -> followRepository.existsByFollowerIdAndFollowingId(userId, followingId))
             .orElse(false);
 
-        return UserReponse.UserProfile.of(user, isFollowing);
+        return UserResponse.UserProfile.of(user, isFollowing);
     }
 
 
-    public UserReponse.Get updateUser(Long userId, UserUpdateDto userUpdateDto) {
+    public UserResponse.Get updateUser(Long userId, UserUpdateDto userUpdateDto) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         user.update(userUpdateDto);
 
-        return UserReponse.Get.of(user);
+        return UserResponse.Get.of(user);
     }
 
     public Long changePassword(Long userId, UserPasswordChangeDto passwordChangeDto) {
@@ -120,7 +120,7 @@ public class UserService {
 
 
     @Transactional
-    public UserReponse.FollowToggle toggleFollow(Long followerId, Long followingId) {
+    public UserResponse.FollowToggle toggleFollow(Long followerId, Long followingId) {
         validateFollowRequest(followerId, followingId);
 
         boolean isFollowing = followRepository.existsByFollowerIdAndFollowingId(followerId, followingId);
@@ -131,7 +131,7 @@ public class UserService {
             followRepository.save(createFollow(followerId, followingId));
         }
 
-        return UserReponse.FollowToggle.builder()
+        return UserResponse.FollowToggle.builder()
             .isFollowing(isFollowing)
             .build();
     }
