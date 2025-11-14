@@ -72,7 +72,7 @@ public class UserService {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         if(!passwordEncoder.matches(passwordChangeDto.oldPassword(), user.getPassword())) {
-            throw new RestApiException(UserErrorCode.USER_NOT_EXIST);
+            throw new RestApiException(UserErrorCode.USER_NOT_FOUND);
         }
 
         UserEncodeDto userEncodeDto = getUserEncodeDto(passwordChangeDto);
@@ -157,7 +157,7 @@ public class UserService {
 
     private User findUserByIdAndActivatedOrElseThrow(Long userId) {
         return userRepository.findByIdAndActivated(userId, true)
-                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_EXIST));
+                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_FOUND));
     }
 
 

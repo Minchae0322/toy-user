@@ -7,6 +7,7 @@ import com.example.toyauth.app.user.domain.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
+import lombok.Builder;
 
 public abstract class UserResponse {
 
@@ -40,7 +41,10 @@ public abstract class UserResponse {
         }
     }
 
-    public record FollowToggle(boolean isFollowing) {
+    @Builder
+    public record FollowToggle(
+        boolean isFollowing
+    ) {
     }
 
     public record Get(
