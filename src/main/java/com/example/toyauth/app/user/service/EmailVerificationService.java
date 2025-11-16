@@ -170,10 +170,12 @@ public class EmailVerificationService {
             throw new RestApiException(UserErrorCode.VERIFICATION_CODE_EXPIRED);
         }
 
-        if(!verifiedCode.equals(code)) {
-            increaseAttemptCount(email);
-            throw new RestApiException(UserErrorCode.VERIFICATION_CODE_MISMATCH);
+        if(verifiedCode.equals(code)) {
+            return;
         }
+
+        increaseAttemptCount(email);
+        throw new RestApiException(UserErrorCode.VERIFICATION_CODE_MISMATCH);
     }
 
     /**
