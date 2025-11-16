@@ -8,12 +8,14 @@ import com.example.toyauth.app.user.domain.dto.UserCreateDto;
 import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
 import com.example.toyauth.app.user.domain.dto.UserResponse;
 import com.example.toyauth.app.user.domain.dto.UserSignRequest;
+import com.example.toyauth.app.user.domain.dto.UserSignupResponse;
 import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import com.example.toyauth.app.user.service.EmailVerificationService;
 import com.example.toyauth.app.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -91,12 +93,29 @@ public class UserController {
      */
     @PostMapping("/auth/email/verify-code")
     @Operation(summary = "이메일 인증 코드 확인", description = "사용자가 입력한 인증 코드를 검증합니다.")
-    public ResponseEntity<Void> verifyEmailCode(
+    public ResponseEntity<String> verifyEmailCode(
         @Valid @RequestBody UserSignRequest.VerifyCodeRequest request
     ) {
-        emailVerificationService.verifyCode(request);
-        return ResponseEntity.ok().build();
+        String token = emailVerificationService.verifyCode(request);
+        return ResponseEntity.ok(token);
     }
+
+    /**
+     * 3단계: 회원가입
+     */
+    @PostMapping("/auth/signup")
+    @Operation(
+        summary = "회원가입",
+        description = "이메일 인증 완료 후 회원가입을 진행합니다."
+    )
+    public ResponseEntity<UserSignupResponse.Signup> signup(
+        @Valid @RequestBody UserSignRequest.SignupRequest request
+    ) {
+        UserSignupResponse.Signup response = userService.signup(request);
+
+        return ResponseEntity.ok(response);
+    }
+
 
     @PostMapping("/{userId}/follow")
     @Operation(summary = "팔로우 토글 (팔로우/언팔로우)", tags = "UserController")

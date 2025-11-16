@@ -13,9 +13,12 @@ import com.example.toyauth.app.user.domain.dto.UserCreateDto;
 import com.example.toyauth.app.user.domain.dto.UserEncodeDto;
 import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
 import com.example.toyauth.app.user.domain.dto.UserResponse;
+import com.example.toyauth.app.user.domain.dto.UserSignRequest.SignupRequest;
+import com.example.toyauth.app.user.domain.dto.UserSignupResponse.Signup;
 import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +33,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FollowRepository followRepository;
+    private final EmailVerificationService emailVerificationService;
     private final AttachmentFileRepository attachmentFileRepository;
 
     public Long createUser(UserCreateDto userCreateDto) {
@@ -39,6 +43,24 @@ public class UserService {
         user.encode(userEncodeDto);
 
         return userRepository.save(user).getId();
+    }
+
+    @Transactional
+    public Signup signup(SignupRequest signupRequest) {
+        // 이메일 중복 확인
+        if (userRepository.existsByEmail(signupRequest.email())) {
+            throw new RestApiException(UserErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+
+        emailVerificationService.validateUserSignupToken(signupRequest.email(), signupRequest.verificationToken());
+        User user = signupRequest.toEntity();
+
+        UserEncodeDto userEncodeDto = getUserEncodeDto(signupRequest);
+        user.encode(userEncodeDto);
+
+        User createdUser = userRepository.save(user);
+
+        return Signup.from(createdUser);
     }
 
 

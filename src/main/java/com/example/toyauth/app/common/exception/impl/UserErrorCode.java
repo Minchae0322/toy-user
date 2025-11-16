@@ -28,7 +28,8 @@ public enum UserErrorCode implements ErrorCode {
     VERIFICATION_CODE_EXPIRED(HttpStatus.BAD_REQUEST, "인증 코드가 만료되었습니다. 다시 발송해주세요."),
     VERIFICATION_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "인증 코드가 일치하지 않습니다."),
     VERIFICATION_REQUIRED(HttpStatus.BAD_REQUEST, "이메일 인증이 필요합니다."),
-    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "이메일 인증이 완료되지 않았습니다."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "이메일 인증 정보와 일치 하지 않습니다. 이메일 인증을 다시 시도해 주세요."),
+    EMAIL_TOKEN_INFO_NOT_EXIST(HttpStatus.NOT_FOUND, "이메일 인증 정보가 없습니다."),
 
     // 발송 제한 관련
     SEND_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "인증 코드 발송 횟수를 초과했습니다."),

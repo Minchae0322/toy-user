@@ -45,7 +45,7 @@ public class RedisUserService {
      */
     public MyUserDetails loadUserByDB(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_EXIST));
+                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_FOUND));
 
         MyUserDetails userDetails = MyUserDetails.fromUser(user);
         saveUserDetails(userDetails);

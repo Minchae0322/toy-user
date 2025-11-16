@@ -7,6 +7,7 @@ import com.example.toyauth.app.user.repository.UserRepository;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 import lombok.extern.slf4j.Slf4j;
@@ -28,13 +29,13 @@ public class EmailVerificationService {
     private static final String CODE_PREFIX = "email:verify:code:";
     private static final String ATTEMPT_PREFIX = "email:verify:attempt:";
     private static final String SEND_COUNT_PREFIX = "email:send:count:";
-    private static final String VERIFIED_PREFIX = "email:verified:"; //
+    private static final String TOKEN_PREFIX = "email:verify:token:"; //
 
     // 설정값
     private static final Duration CODE_EXPIRATION = Duration.ofMinutes(5);
     private static final Duration ATTEMPT_EXPIRATION = Duration.ofMinutes(10);
     private static final Duration SEND_COUNT_EXPIRATION = Duration.ofHours(1);
-    private static final Duration VERIFIED_EXPIRATION = Duration.ofMinutes(10);
+    private static final Duration TOKEN_EXPIRATION = Duration.ofMinutes(10);
 
     private static final int CODE_LENGTH = 6;
     private static final int MAX_ATTEMPTS = 5;        // 인증 시도 최대 5회
@@ -72,7 +73,7 @@ public class EmailVerificationService {
     }
 
     @Transactional(readOnly = true)
-    public void verifyCode(VerifyCodeRequest request) {
+    public String verifyCode(VerifyCodeRequest request) {
         try {
             validateAttemptLimit(request.email());
         } catch (RestApiException e) {
@@ -82,9 +83,25 @@ public class EmailVerificationService {
         }
 
         verifyCode(request.email(), request.code());
-        markEmailVerified(request.email());
+        String token = generateVerificationToken(request.email());
 
         removeCodeAndAttempt(request.email());
+
+        return token;
+    }
+
+    @Transactional(readOnly = true)
+    public void validateUserSignupToken(String email, String token) {
+        String key = TOKEN_PREFIX + email;
+        String savedToken = redisTemplate.opsForValue().get(key);
+
+        if (savedToken == null) {
+            throw new RestApiException(UserErrorCode.EMAIL_TOKEN_INFO_NOT_EXIST);
+        }
+
+        if(!savedToken.equals(token)) {
+            throw new RestApiException(UserErrorCode.EMAIL_NOT_VERIFIED);
+        }
     }
 
     private void setVerificationCode(String email, String code) {
@@ -159,11 +176,18 @@ public class EmailVerificationService {
         }
     }
 
-    private void markEmailVerified(String email) {
-        String key = VERIFIED_PREFIX + email;
-        redisTemplate.opsForValue().set(key, "true", VERIFIED_EXPIRATION);
+    /**
+     * 일회용 인증 토큰 생성
+     */
+    private String generateVerificationToken(String email) {
+        String token = UUID.randomUUID().toString();
+        String key = TOKEN_PREFIX + token;
 
-        log.info("[이메일 인증] 이메일 인증 성공 Email: {}", email);
+        // 토큰에 이메일 저장 (10분 TTL)
+        redisTemplate.opsForValue().set(key, email, TOKEN_EXPIRATION);
+
+        log.info("[이메일 인증] 인증 토큰 생성: {} → {}", email, token);
+        return token;
     }
 
     /**

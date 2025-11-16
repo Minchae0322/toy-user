@@ -24,7 +24,7 @@ public class UserCommonService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User loginUser = userRepository.findByUsernameAndProvider(username, Provider.COMMON)
-                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_EXIST));
+                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_FOUND));
 
         return MyUserDetails.fromUser(loginUser);
     }
