@@ -2,13 +2,14 @@ package com.example.toyauth.app.user.service;
 
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
+import com.example.toyauth.app.user.domain.dto.UserSignRequest.VerifyCodeRequest;
 import com.example.toyauth.app.user.repository.UserRepository;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EmailVerificationService {
     private final RedisTemplate<String, String> redisTemplate;
     private final JavaMailSender mailSender;
@@ -26,11 +28,13 @@ public class EmailVerificationService {
     private static final String CODE_PREFIX = "email:verify:code:";
     private static final String ATTEMPT_PREFIX = "email:verify:attempt:";
     private static final String SEND_COUNT_PREFIX = "email:send:count:";
+    private static final String VERIFIED_PREFIX = "email:verified:"; //
 
     // 설정값
     private static final Duration CODE_EXPIRATION = Duration.ofMinutes(5);
     private static final Duration ATTEMPT_EXPIRATION = Duration.ofMinutes(10);
     private static final Duration SEND_COUNT_EXPIRATION = Duration.ofHours(1);
+    private static final Duration VERIFIED_EXPIRATION = Duration.ofMinutes(10);
 
     private static final int CODE_LENGTH = 6;
     private static final int MAX_ATTEMPTS = 5;        // 인증 시도 최대 5회
@@ -67,6 +71,22 @@ public class EmailVerificationService {
         increaseSendCount(email);
     }
 
+    @Transactional(readOnly = true)
+    public void verifyCode(VerifyCodeRequest request) {
+        try {
+            validateAttemptLimit(request.email());
+        } catch (RestApiException e) {
+            log.error("[이메일 인증] 이메일 코드 인증 5회 실패 {}", request.email());
+            removeCodeAndAttempt(request.email());
+            throw e;
+        }
+
+        verifyCode(request.email(), request.code());
+        markEmailVerified(request.email());
+
+        removeCodeAndAttempt(request.email());
+    }
+
     private void setVerificationCode(String email, String code) {
         String key = CODE_PREFIX + email;
         redisTemplate.opsForValue().set(key, code, CODE_EXPIRATION);
@@ -81,6 +101,16 @@ public class EmailVerificationService {
         }
     }
 
+    private void increaseAttemptCount(String email) {
+        String key = ATTEMPT_PREFIX + email;
+        Long updatedValue = redisTemplate.opsForValue().increment(key);
+
+        if (updatedValue != null && updatedValue == 1) {
+            redisTemplate.expire(key, ATTEMPT_EXPIRATION);
+        }
+
+    }
+
     private void validateEmailSent(String email) {
         String key = SEND_COUNT_PREFIX + email;
 
@@ -91,7 +121,49 @@ public class EmailVerificationService {
         if(sendCount >= MAX_SEND_COUNT) {
             throw new RestApiException(UserErrorCode.SEND_LIMIT_EXCEEDED);
         }
+    }
 
+    /**
+     * 인증 시도 횟수 제한 검증
+     */
+    private void validateAttemptLimit(String email) {
+        String key = ATTEMPT_PREFIX + email;
+        int attemptCount = Optional.ofNullable(redisTemplate.opsForValue().get(key))
+            .map(Integer::parseInt)
+            .orElse(0);
+
+        if (attemptCount >= MAX_ATTEMPTS) {
+            throw new RestApiException(UserErrorCode.VERIFY_ATTEMPT_EXCEEDED);
+        }
+    }
+
+    private void removeCodeAndAttempt(String email) {
+        String codeKey = CODE_PREFIX + email;
+        redisTemplate.delete(codeKey);
+
+        String attemptKey = ATTEMPT_PREFIX + email;
+        redisTemplate.delete(attemptKey);
+    }
+
+    private void verifyCode(String email, String code) {
+        String key = CODE_PREFIX + email;
+        String verifiedCode = redisTemplate.opsForValue().get(key);
+
+        if (verifiedCode == null) {
+            throw new RestApiException(UserErrorCode.VERIFICATION_CODE_EXPIRED);
+        }
+
+        if(!verifiedCode.equals(code)) {
+            increaseAttemptCount(email);
+            throw new RestApiException(UserErrorCode.VERIFICATION_CODE_MISMATCH);
+        }
+    }
+
+    private void markEmailVerified(String email) {
+        String key = VERIFIED_PREFIX + email;
+        redisTemplate.opsForValue().set(key, "true", VERIFIED_EXPIRATION);
+
+        log.info("[이메일 인증] 이메일 인증 성공 Email: {}", email);
     }
 
     /**
@@ -111,4 +183,6 @@ public class EmailVerificationService {
         message.setText("인증 코드: " + code + " (5분 내에 입력하세요)");
         mailSender.send(message);
     }
+
+
 }

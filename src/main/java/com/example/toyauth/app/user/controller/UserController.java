@@ -77,12 +77,24 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUser(userId, userUpdateDto));
     }
 
-    @PostMapping("/auth/email/verification")
-    @Operation(summary = "이메일 인증 코드 발송")
-    public ResponseEntity<Void> sendVerificationEmail(
+    @PostMapping("/auth/email/send-code")
+    @Operation(summary = "이메일 인증 코드 발송", description = "회원가입을 위한 이메일 인증 코드를 발송합니다.")
+    public ResponseEntity<Void> sendVerificationCode(
         @Valid @RequestBody UserSignRequest.EmailVerificationRequest request
     ) {
         emailVerificationService.sendVerificationCode(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * 이메일 인증 코드 확인
+     */
+    @PostMapping("/auth/email/verify-code")
+    @Operation(summary = "이메일 인증 코드 확인", description = "사용자가 입력한 인증 코드를 검증합니다.")
+    public ResponseEntity<Void> verifyEmailCode(
+        @Valid @RequestBody UserSignRequest.VerifyCodeRequest request
+    ) {
+        emailVerificationService.verifyCode(request);
         return ResponseEntity.ok().build();
     }
 
