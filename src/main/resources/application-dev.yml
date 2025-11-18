@@ -4,6 +4,7 @@ kakao:
 
 server:
   port: ${SERVER_PORT:8081}
+  domain: ${SERVER_DOMAIN}
 
 spring:
   data:
@@ -99,6 +100,8 @@ spring:
 value:
   server:
     url: ${VALUE_SERVER_URL}
+
+
 
 file:
   upload:
