@@ -117,3 +117,8 @@ app:
     api-key: ${INTERNAL_API_KEY}
   oauth2:
     frontend-callback-url: ${FRONTEND_CALLBACK_URL}
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
