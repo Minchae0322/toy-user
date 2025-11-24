@@ -75,6 +75,49 @@ public class FileService {
 
   }
 
+  public List<AttachmentFileResponse> uploadFilesBatch(List<MultipartFile> files, FileCode fileCode,
+      String fileExplain) {
+
+    // 파일 검증 및 스토리지 저장
+    List<AttachmentFile> attachmentFiles = files.stream()
+        .map(file -> {
+          validateFile(file);
+          String originalFilename = StringUtils.cleanPath(
+              Objects.requireNonNull(file.getOriginalFilename())
+          );
+          String storeFileName = generateStoreFileName(originalFilename);
+
+          try {
+            String fileUrl = fileStorageService.store(file, storeFileName);
+
+            return AttachmentFile.builder()
+                .orgFileNm(originalFilename)
+                .storeFileNm(storeFileName)
+                .fileUrl(fileUrl)
+                .fileSize(file.getSize())
+                .fileExt(getFileExtension(originalFilename))
+                .fileCode(fileCode)
+                .fileExplain(fileExplain)
+                .storageType(StorageType.LOCAL)
+                .build();
+
+          } catch (Exception e) {
+            log.error("파일 저장 실패: {}", originalFilename, e);
+            throw new FileException(FileErrorCode.FILE_UPLOAD_FAILED, originalFilename);
+          }
+        })
+        .toList();
+
+    // Batch Insert
+    List<AttachmentFile> savedFiles = attachmentFileRepository.saveAll(attachmentFiles);
+
+    log.info("파일 {} 건 업로드 성공", savedFiles.size());
+
+    return savedFiles.stream()
+        .map(AttachmentFileResponse::from)
+        .toList();
+  }
+
   /**
    * 파일 다운로드를 위한 리소스 로드
    */

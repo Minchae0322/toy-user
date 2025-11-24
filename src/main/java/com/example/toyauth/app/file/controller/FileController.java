@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -46,6 +48,24 @@ public class FileController {
 
     AttachmentFileResponse uploadedFile = fileService.uploadFile(file, fileCode, fileExplain);
     return ResponseEntity.ok(uploadedFile);
+  }
+
+  @Operation(summary = "파일 업로드 (다중)", description = "여러 파일을 업로드하고 파일 정보를 반환합니다.")
+  @PostMapping(value = "/bulk", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<List<AttachmentFileResponse>> uploadFiles(
+      @Parameter(description = "업로드할 파일들 (다중)", required = true)
+      @RequestParam("files") List<MultipartFile> files,
+
+      @Parameter(description = "파일 코드 (PRODUCT_IMAGE, PROFILE_IMAGE 등)")
+      @RequestParam(value = "fileCode", required = false) FileCode fileCode,
+
+      @Parameter(description = "파일 설명")
+      @RequestParam(value = "fileExplain", required = false) String fileExplain
+  ) {
+    List<AttachmentFileResponse> uploadedFiles = fileService.uploadFilesBatch(files, fileCode,
+        fileExplain);
+
+    return ResponseEntity.ok(uploadedFiles);
   }
 
   @Operation(summary = "파일 다운로드", description = "파일 ID로 파일을 다운로드합니다.")
