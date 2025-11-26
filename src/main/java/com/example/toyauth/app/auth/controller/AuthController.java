@@ -1,6 +1,7 @@
 package com.example.toyauth.app.auth.controller;
 
 import com.example.toyauth.app.auth.domain.dto.LoginRequestDto;
+import com.example.toyauth.app.auth.domain.dto.LoginResponseDto;
 import com.example.toyauth.app.auth.service.AuthService;
 import com.example.toyauth.app.common.handler.LoginSuccessHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,16 +25,16 @@ import java.io.IOException;
 public class AuthController {
 
     private final AuthService authService;
-    private final LoginSuccessHandler loginSuccessHandler;
 
     @PostMapping("/login")
-    @Operation(summary = "사용자 로그인",
-            tags = "AuthController")
-    public void login(@RequestBody @Valid LoginRequestDto loginRequestDto, HttpServletRequest request,
-                      HttpServletResponse response) throws IOException {
-        Authentication authentication = authService.login(loginRequestDto);
+    @Operation(summary = "사용자 로그인", tags = "AuthController")
+    public ResponseEntity<LoginResponseDto> login(
+        @RequestBody @Valid LoginRequestDto loginRequestDto,
+        HttpServletResponse response) {
 
-        loginSuccessHandler.onAuthenticationSuccess(request, response, authentication);
+        LoginResponseDto loginResponse = authService.login(loginRequestDto, response);
+
+        return ResponseEntity.ok(loginResponse);
     }
 
     @GetMapping("/oauth2/authorization/github")
