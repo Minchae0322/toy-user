@@ -19,7 +19,6 @@ import java.util.*;
 @RedisHash(value = "user", timeToLive = 7200)
 public class MyUserDetails implements UserDetails, OAuth2User, Serializable {
 
-
     @Id
     @Comment("Redis Key")
     private final String userId;
