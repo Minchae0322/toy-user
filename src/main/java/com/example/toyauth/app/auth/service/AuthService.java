@@ -10,7 +10,6 @@ import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.common.dto.JwtDto;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
-
 import com.example.toyauth.app.common.util.JwtProvider;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;
@@ -20,7 +19,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,11 +62,10 @@ public class AuthService  {
      * 사용자 인증 처리
      */
     private Authentication authenticate(LoginRequestDto loginRequestDto) {
-        UsernamePasswordAuthenticationToken authenticationToken =
-            new UsernamePasswordAuthenticationToken(
-                loginRequestDto.email(),
-                loginRequestDto.password()
-            );
+        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+            loginRequestDto.email(),
+            loginRequestDto.password()
+        );
 
         try {
             return authenticationManager.authenticate(authenticationToken);

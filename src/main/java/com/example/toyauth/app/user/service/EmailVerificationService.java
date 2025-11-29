@@ -183,10 +183,10 @@ public class EmailVerificationService {
      */
     private String generateVerificationToken(String email) {
         String token = UUID.randomUUID().toString();
-        String key = TOKEN_PREFIX + token;
+        String key = TOKEN_PREFIX + email;
 
         // 토큰에 이메일 저장 (10분 TTL)
-        redisTemplate.opsForValue().set(key, email, TOKEN_EXPIRATION);
+        redisTemplate.opsForValue().set(key, token, TOKEN_EXPIRATION);
 
         log.info("[이메일 인증] 인증 토큰 생성: {} → {}", email, token);
         return token;
