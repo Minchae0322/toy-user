@@ -3,6 +3,7 @@ package com.example.toyauth.app.file.domain.dto;
 import com.example.toyauth.app.common.enumuration.FileCode;
 import com.example.toyauth.app.common.enumuration.StorageType;
 import com.example.toyauth.app.file.domain.AttachmentFile;
+import com.example.toyauth.app.user.domain.UserAttachmentFile;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
@@ -35,6 +36,8 @@ public class AttachmentFileResponse {
   @Schema(description = "파일 확장자")
   private String fileExt;
 
+  private Integer order;
+
   private StorageType storageType;
 
   public static AttachmentFileResponse from(AttachmentFile attachmentFile) {
@@ -48,6 +51,17 @@ public class AttachmentFileResponse {
         .fileExt(attachmentFile.getFileExt())
         .fileExplain(attachmentFile.getFileExplain())
         .storageType(attachmentFile.getStorageType())
+        .build();
+  }
+
+  public static AttachmentFileResponse of(UserAttachmentFile attachmentFile) {
+    return AttachmentFileResponse.builder()
+        .id(attachmentFile.getId())
+        .orgFileNm(attachmentFile.getOrgFileNm())
+        .fileUrl(attachmentFile.getFileUrl())
+        .fileSize(attachmentFile.getFileSize())
+        .fileExplain(attachmentFile.getFileExplain())
+        .order(attachmentFile.getSortOrder())
         .build();
   }
   

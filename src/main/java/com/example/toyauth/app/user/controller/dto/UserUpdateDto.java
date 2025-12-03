@@ -1,4 +1,4 @@
-package com.example.toyauth.app.user.domain.dto;
+package com.example.toyauth.app.user.controller.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;

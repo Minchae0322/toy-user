@@ -2,7 +2,7 @@ package com.example.toyauth.app.user.service;
 
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
-import com.example.toyauth.app.user.domain.dto.UserSignRequest.VerifyCodeRequest;
+import com.example.toyauth.app.user.controller.dto.UserSignRequest.VerifyCodeRequest;
 import com.example.toyauth.app.user.repository.UserRepository;
 import java.security.SecureRandom;
 import java.time.Duration;

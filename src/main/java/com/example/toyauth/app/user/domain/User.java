@@ -1,11 +1,13 @@
 package com.example.toyauth.app.user.domain;
 
+import com.example.toyauth.app.base.BaseEntity;
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.enumuration.Role;
 import com.example.toyauth.app.file.domain.AttachmentFile;
 import com.example.toyauth.app.follow.domain.Follow;
-import com.example.toyauth.app.user.domain.dto.UserEncodeDto;
-import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
+import com.example.toyauth.app.user.controller.dto.UserEncodeDto;
+import com.example.toyauth.app.user.controller.dto.UserRequest;
+import com.example.toyauth.app.user.controller.dto.UserUpdateDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import java.util.ArrayList;
@@ -13,12 +15,13 @@ import lombok.*;
 import org.hibernate.annotations.Comment;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
-import org.springframework.data.redis.core.RedisHash;
 
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import org.springframework.util.ObjectUtils;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -26,9 +29,10 @@ import java.util.Objects;
 @Builder
 @DynamicUpdate
 @DynamicInsert
+@EntityListeners(AuditingEntityListener.class)
 @Entity
 @Table(name = "tb_user")
-public class User {
+public class User extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -74,18 +78,9 @@ public class User {
     @Comment("OAuth2 제공자에서 받은 사용자 ID")
     private String providerId;
 
-    @Column(updatable = false)
-    @Comment("계정 생성일")
-    private LocalDateTime createdAt;
-
-    @Column
-    @Comment("계정 정보 수정일")
-    private LocalDateTime updatedAt;
-
-    @Column(name = "profile_img_id")
-    @OneToMany(fetch = FetchType.LAZY)
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
     @Comment("사용자 프로필 이미지 첨부파일 아이디")
-    private List<AttachmentFile> attachmentFile;
+    private List<UserAttachmentFile> userAttachmentFiles;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<UserRegion> userRegions;
@@ -98,24 +93,17 @@ public class User {
     @Comment("나를 팔로우하는 사람들")
     private List<Follow> followers = new ArrayList<>();
 
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
-
     public void encode(UserEncodeDto userEncodeDto) {
         this.password = userEncodeDto.getEncryptedPassword();
     }
 
-    public void update(UserUpdateDto userUpdateDto) {
-        if (Objects.nonNull(userUpdateDto.nickname())) {
+    public void update(UserRequest.UserProfileUpdate userUpdateDto) {
+        if (!ObjectUtils.isEmpty(userUpdateDto.nickname())) {
             this.nickname = userUpdateDto.nickname();
+        }
+
+        if (Objects.nonNull(userUpdateDto.description())) {
+            this.description = userUpdateDto.description();
         }
     }
 }

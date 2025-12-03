@@ -1,4 +1,4 @@
-package com.example.toyauth.app.user.domain.dto;
+package com.example.toyauth.app.user.controller.dto;
 
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.enumuration.Role;
@@ -31,9 +31,11 @@ public abstract class UserResponse {
                 user.getFollowers().size(),
                 user.getFollowings().size(),
                 isFollowing,
-                user.getAttachmentFile().stream()
+                user.getUserAttachmentFiles().stream()
+                    .filter(userAttachmentFile -> Boolean.TRUE.equals(
+                        userAttachmentFile.getIsPrimary()))
+                    .map(AttachmentFileResponse::of)
                     .findFirst()
-                    .map(AttachmentFileResponse::from)
                     .orElse(null),
                 user.getCreatedAt(),
                 user.getUpdatedAt()

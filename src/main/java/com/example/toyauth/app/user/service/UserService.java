@@ -3,24 +3,30 @@ package com.example.toyauth.app.user.service;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
+import com.example.toyauth.app.file.domain.AttachmentFile;
+import com.example.toyauth.app.file.domain.dto.AttachmentFileRequest;
+import com.example.toyauth.app.file.domain.dto.AttachmentFileRequest.AttachmentInfo;
 import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
 import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.follow.repository.FollowRepository;
+import com.example.toyauth.app.user.controller.dto.UserRequest;
 import com.example.toyauth.app.user.domain.User;
-import com.example.toyauth.app.user.domain.dto.EncodableDto;
-import com.example.toyauth.app.user.domain.dto.UserCreateDto;
-import com.example.toyauth.app.user.domain.dto.UserEncodeDto;
-import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
-import com.example.toyauth.app.user.domain.dto.UserResponse;
-import com.example.toyauth.app.user.domain.dto.UserSignRequest.SignupRequest;
-import com.example.toyauth.app.user.domain.dto.UserSignupResponse.Signup;
-import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
+import com.example.toyauth.app.user.controller.dto.EncodableDto;
+import com.example.toyauth.app.user.controller.dto.UserCreateDto;
+import com.example.toyauth.app.user.controller.dto.UserEncodeDto;
+import com.example.toyauth.app.user.controller.dto.UserResponse;
+import com.example.toyauth.app.user.controller.dto.UserSignRequest.SignupRequest;
+import com.example.toyauth.app.user.controller.dto.UserSignResponse.SignupResponse;
+import com.example.toyauth.app.user.controller.dto.UserUpdateDto;
+import com.example.toyauth.app.user.domain.UserAttachmentFile;
+import com.example.toyauth.app.user.repository.UserAttachmentFileRepository;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,6 +41,7 @@ public class UserService {
     private final FollowRepository followRepository;
     private final EmailVerificationService emailVerificationService;
     private final AttachmentFileRepository attachmentFileRepository;
+    private final UserAttachmentFileRepository userAttachmentFileRepository;
 
     public Long createUser(UserCreateDto userCreateDto) {
         User user = userCreateDto.toEntity();
@@ -46,7 +53,7 @@ public class UserService {
     }
 
     @Transactional
-    public Signup signup(SignupRequest signupRequest) {
+    public SignupResponse signup(SignupRequest signupRequest) {
         // 이메일 중복 확인
         if (userRepository.existsByEmail(signupRequest.email())) {
             throw new RestApiException(UserErrorCode.EMAIL_ALREADY_EXISTS);
@@ -60,7 +67,7 @@ public class UserService {
 
         User createdUser = userRepository.save(user);
 
-        return Signup.from(createdUser);
+        return SignupResponse.from(createdUser);
     }
 
 
@@ -82,15 +89,48 @@ public class UserService {
     }
 
 
-    public UserResponse.Get updateUser(Long userId, UserUpdateDto userUpdateDto) {
+    @Transactional
+    public UserResponse.Get updateUser(Long userId, UserRequest.UserProfileUpdate userUpdateDto) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
+        deleteAllUserProfileImages(userId);
+
         user.update(userUpdateDto);
+        createUserAttachmentFiles(userUpdateDto.profileImgInfo(), user);
 
         return UserResponse.Get.of(user);
     }
 
-    public Long changePassword(Long userId, UserPasswordChangeDto passwordChangeDto) {
+    private void deleteAllUserProfileImages(Long userId) {
+        userAttachmentFileRepository.deleteAllByUser_id(userId);
+    }
+
+    /**
+     * 제품 첨부파일(대표 이미지 + 상세 이미지) 생성 - 썸네일(대표 이미지)와 상세 이미지 파일을 각각 엔티티로 변환 후 일괄 저장
+     */
+    private void createUserAttachmentFiles(AttachmentInfo thumbnailAttachmentInfo, User user) {
+
+        // 대표 이미지 파일 생성
+        UserAttachmentFile primaryImage = createAttachmentFile(thumbnailAttachmentInfo, user, 0,
+            true);
+
+        // 대표 이미지 저장
+        userAttachmentFileRepository.save(
+            primaryImage
+        );
+    }
+
+    /**
+     * 개별 첨부파일 생성 헬퍼 메서드
+     * - AttachmentInfo → ProductAttachmentFile 변환
+     * - 순서(order)와 대표 여부(isPrimary) 설정 포함
+     */
+    private UserAttachmentFile createAttachmentFile(AttachmentFileRequest.AttachmentInfo info, User user, int order, boolean isPrimary) {
+        return info.toEntity(user, order, isPrimary);
+    }
+
+
+    public Long changePassword(Long userId, UserRequest.UserPasswordChangeDto passwordChangeDto) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         if(!passwordEncoder.matches(passwordChangeDto.oldPassword(), user.getPassword())) {
@@ -105,33 +145,31 @@ public class UserService {
 
     public UserExternalDto getUserForExternal(Long userId) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
+        return toUserExternalDto(user);
+    }
 
-        AttachmentFileResponse profileFileDto = Optional.ofNullable(user.getAttachmentFile())
-            .filter(attachmentFiles -> !attachmentFiles.isEmpty())
-            .map(attachmentFiles -> attachmentFiles.get(0))
+    public List<UserExternalDto> getUsersForExternal(List<Long> userIds) {
+        return userRepository.findAllByIdInAndActivated(userIds, true).stream()
+            .map(this::toUserExternalDto)
+            .toList();
+    }
+
+    private UserExternalDto toUserExternalDto(User user) {
+        AttachmentFileResponse profileFileDto = Optional.ofNullable(user.getUserAttachmentFiles())
+            .filter(files -> !files.isEmpty())
+            .flatMap(files -> files.stream()
+                .filter(file -> Boolean.TRUE.equals(file.getIsPrimary()))
+                .findFirst())
+            .map(UserAttachmentFile::getAttachFileId)
+            .flatMap(attachmentFileRepository::findById)
             .map(AttachmentFileResponse::from)
             .orElse(null);
 
         return UserExternalDto.from(user, profileFileDto);
     }
 
-    public List<UserExternalDto> getUsersForExternal(List<Long> userIds) {
-        List<User> users = userRepository.findAllByIdInAndActivated(userIds, true);
-
-        return users.stream()
-            .map(user -> {
-                AttachmentFileResponse profileFileDto = Optional.ofNullable(
-                        user.getAttachmentFile())
-                    .filter(attachmentFiles -> !attachmentFiles.isEmpty())
-                    .map(files -> AttachmentFileResponse.from(files.get(0)))
-                    .orElse(null);
-
-                return UserExternalDto.from(user, profileFileDto);
-            })
-            .toList();
-    }
-
-    public Long resetPasswordAfterEmailVerification(Long userId, UserPasswordChangeDto passwordChangeDto) {
+    @Deprecated
+    public Long resetPasswordAfterEmailVerification(Long userId, UserRequest.UserPasswordChangeDto passwordChangeDto) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         UserEncodeDto userEncodeDto = getUserEncodeDto(passwordChangeDto);

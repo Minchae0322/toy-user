@@ -4,18 +4,17 @@ package com.example.toyauth.app.user.controller;
 import com.example.toyauth.app.common.annotation.CheckUserOwn;
 import com.example.toyauth.app.common.annotation.CheckUserOwnOrAdmin;
 import com.example.toyauth.app.common.annotation.CurrentUserId;
-import com.example.toyauth.app.user.domain.dto.UserCreateDto;
-import com.example.toyauth.app.user.domain.dto.UserPasswordChangeDto;
-import com.example.toyauth.app.user.domain.dto.UserResponse;
-import com.example.toyauth.app.user.domain.dto.UserSignRequest;
-import com.example.toyauth.app.user.domain.dto.UserSignupResponse;
-import com.example.toyauth.app.user.domain.dto.UserUpdateDto;
+import com.example.toyauth.app.user.controller.dto.UserCreateDto;
+import com.example.toyauth.app.user.controller.dto.UserRequest;
+import com.example.toyauth.app.user.controller.dto.UserResponse;
+import com.example.toyauth.app.user.controller.dto.UserSignRequest;
+import com.example.toyauth.app.user.controller.dto.UserSignResponse.SignupResponse;
+import com.example.toyauth.app.user.controller.dto.UserUpdateDto;
 import com.example.toyauth.app.user.service.EmailVerificationService;
 import com.example.toyauth.app.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -64,21 +63,24 @@ public class UserController {
     @CheckUserOwn
     public ResponseEntity<Long> changePassword(
             @PathVariable Long userId,
-            @Valid @RequestBody UserPasswordChangeDto userPasswordChangeDto) {
+            @Valid @RequestBody UserRequest.UserPasswordChangeDto userPasswordChangeDto) {
 
         return ResponseEntity.ok(userService.changePassword(userId, userPasswordChangeDto));
     }
 
     @PutMapping(value = "/{userId}")
-    @Operation(summary = "유저 정보 변경", tags = "UserController")
+    @Operation(summary = "사용자 프로필 정보 변경", tags = "UserController")
     @CheckUserOwnOrAdmin
     public ResponseEntity<UserResponse.Get> updateUser(
             @PathVariable Long userId,
-            @RequestBody @Valid UserUpdateDto userUpdateDto) {
+            @RequestBody @Valid UserRequest.UserProfileUpdate userUpdateDto) {
 
         return ResponseEntity.ok(userService.updateUser(userId, userUpdateDto));
     }
 
+    /**
+     * 이메일 인증 코드 발송
+     */
     @PostMapping("/auth/email/send-code")
     @Operation(summary = "이메일 인증 코드 발송", description = "회원가입을 위한 이메일 인증 코드를 발송합니다.")
     public ResponseEntity<Void> sendVerificationCode(
@@ -108,10 +110,10 @@ public class UserController {
         summary = "회원가입",
         description = "이메일 인증 완료 후 회원가입을 진행합니다."
     )
-    public ResponseEntity<UserSignupResponse.Signup> signup(
+    public ResponseEntity<SignupResponse> signup(
         @Valid @RequestBody UserSignRequest.SignupRequest request
     ) {
-        UserSignupResponse.Signup response = userService.signup(request);
+        SignupResponse response = userService.signup(request);
 
         return ResponseEntity.ok(response);
     }

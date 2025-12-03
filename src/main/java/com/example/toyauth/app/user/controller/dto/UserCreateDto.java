@@ -1,14 +1,12 @@
-package com.example.toyauth.app.user.domain.dto;
+package com.example.toyauth.app.user.controller.dto;
 
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.enumuration.Role;
 import com.example.toyauth.app.common.util.RandomNicknameUtil;
 import com.example.toyauth.app.user.domain.User;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.Column;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import org.hibernate.annotations.Comment;
 
 
 public record UserCreateDto(
