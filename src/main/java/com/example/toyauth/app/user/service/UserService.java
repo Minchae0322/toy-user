@@ -221,4 +221,12 @@ public class UserService {
     }
 
 
+    //TODO:: N+1 문제 방지 fetch 필요
+    public List<Long> getUserFollowingIds(Long userId) {
+        return userRepository.findById(userId)
+            .map(user -> user.getFollowings().stream()
+                .map(follow -> follow.getFollowing().getId())
+                .toList())
+            .orElse(List.of());
+    }
 }

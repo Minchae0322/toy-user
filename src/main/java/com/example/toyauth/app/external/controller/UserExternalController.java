@@ -34,4 +34,11 @@ public class UserExternalController {
     return ResponseEntity.ok(userService.getUsersForExternal(userIds));
   }
 
+  @GetMapping("/{userId}/followings")
+  @Operation(summary = "사용자 팔로잉 아이디 목록 조회")
+  public ResponseEntity<List<Long>> getUserFollowings(@PathVariable Long userId) {
+    return ResponseEntity.ok(userService.getUserFollowingIds(userId));
+  }
+
+
 }
