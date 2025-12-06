@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "UserController", description = "사용자 로그인")
 @RestController
-
+@Slf4j
 @RequiredArgsConstructor
 @RequestMapping(value = "/user")
 public class UserController {
@@ -75,46 +76,42 @@ public class UserController {
             @PathVariable Long userId,
             @RequestBody @Valid UserRequest.UserProfileUpdate userUpdateDto) {
 
-        return ResponseEntity.ok(userService.updateUser(userId, userUpdateDto));
+        log.debug("사용자 프로필 업데이트 요청 - userId: {}, request: {}", userId, userUpdateDto);
+
+        UserResponse.Get response = userService.updateUser(userId, userUpdateDto);
+
+        log.debug("사용자 프로필 업데이트 완료 - userId: {}", userId);
+
+        return ResponseEntity.ok(response);
     }
 
-    /**
-     * 이메일 인증 코드 발송
-     */
     @PostMapping("/auth/email/send-code")
-    @Operation(summary = "이메일 인증 코드 발송", description = "회원가입을 위한 이메일 인증 코드를 발송합니다.")
+    @Operation(summary = "이메일 인증 코드 발송")
     public ResponseEntity<Void> sendVerificationCode(
         @Valid @RequestBody UserSignRequest.EmailVerificationRequest request
     ) {
+        log.debug("인증 코드 발송 - email: {}", request.email());
         emailVerificationService.sendVerificationCode(request.email());
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * 이메일 인증 코드 확인
-     */
     @PostMapping("/auth/email/verify-code")
-    @Operation(summary = "이메일 인증 코드 확인", description = "사용자가 입력한 인증 코드를 검증합니다.")
+    @Operation(summary = "이메일 인증 코드 확인")
     public ResponseEntity<String> verifyEmailCode(
         @Valid @RequestBody UserSignRequest.VerifyCodeRequest request
     ) {
+        log.debug("인증 코드 확인 - email: {}", request.email());
         String token = emailVerificationService.verifyCode(request);
         return ResponseEntity.ok(token);
     }
 
-    /**
-     * 3단계: 회원가입
-     */
     @PostMapping("/auth/signup")
-    @Operation(
-        summary = "회원가입",
-        description = "이메일 인증 완료 후 회원가입을 진행합니다."
-    )
+    @Operation(summary = "회원가입")
     public ResponseEntity<SignupResponse> signup(
         @Valid @RequestBody UserSignRequest.SignupRequest request
     ) {
+        log.debug("회원가입 - email: {}", request.email());
         SignupResponse response = userService.signup(request);
-
         return ResponseEntity.ok(response);
     }
 
