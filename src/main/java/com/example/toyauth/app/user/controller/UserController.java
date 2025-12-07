@@ -76,11 +76,11 @@ public class UserController {
             @PathVariable Long userId,
             @RequestBody @Valid UserRequest.UserProfileUpdate userUpdateDto) {
 
-        log.debug("사용자 프로필 업데이트 요청 - userId: {}, request: {}", userId, userUpdateDto);
+        log.info("사용자 프로필 업데이트 요청 - userId: {}, request: {}", userId, userUpdateDto);
 
         UserResponse.Get response = userService.updateUser(userId, userUpdateDto);
 
-        log.debug("사용자 프로필 업데이트 완료 - userId: {}", userId);
+        log.info("사용자 프로필 업데이트 완료 - userId: {}", userId);
 
         return ResponseEntity.ok(response);
     }
@@ -90,7 +90,7 @@ public class UserController {
     public ResponseEntity<Void> sendVerificationCode(
         @Valid @RequestBody UserSignRequest.EmailVerificationRequest request
     ) {
-        log.debug("인증 코드 발송 - email: {}", request.email());
+        log.info("인증 코드 발송 - email: {}", request.email());
         emailVerificationService.sendVerificationCode(request.email());
         return ResponseEntity.ok().build();
     }
@@ -100,7 +100,7 @@ public class UserController {
     public ResponseEntity<String> verifyEmailCode(
         @Valid @RequestBody UserSignRequest.VerifyCodeRequest request
     ) {
-        log.debug("인증 코드 확인 - email: {}", request.email());
+        log.info("인증 코드 확인 - email: {}", request.email());
         String token = emailVerificationService.verifyCode(request);
         return ResponseEntity.ok(token);
     }
@@ -110,7 +110,7 @@ public class UserController {
     public ResponseEntity<SignupResponse> signup(
         @Valid @RequestBody UserSignRequest.SignupRequest request
     ) {
-        log.debug("회원가입 - email: {}", request.email());
+        log.info("회원가입 - email: {}", request.email());
         SignupResponse response = userService.signup(request);
         return ResponseEntity.ok(response);
     }

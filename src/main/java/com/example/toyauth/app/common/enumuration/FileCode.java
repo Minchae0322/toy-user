@@ -15,6 +15,7 @@ public enum FileCode {
     SALE("SALE", "판매 게시글 이미지"),
     FEED("FEED","피드 업로드 이미지"),
     BATTLE("BATTLE", "배틀 업로드 이미지"),
+    PROFILE("PROFILE", "프로필 사진 이미지"),
     BATTLE_ITEM("BATTLE_ITEM", "배틀 아이템 업로드 이미지")
     ;
 

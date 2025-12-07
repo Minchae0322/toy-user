@@ -89,10 +89,13 @@ public class UserService {
     public UserResponse.Get updateUser(Long userId, UserRequest.UserProfileUpdate userUpdateDto) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
-        deleteAllUserProfileImages(userId);
-
         user.update(userUpdateDto);
-        createUserAttachmentFiles(userUpdateDto.profileImgInfo(), user);
+
+        Optional.ofNullable(userUpdateDto.profileImgInfo())
+            .ifPresent(profileImgInfo -> {
+                deleteAllUserProfileImages(userId);
+                createUserAttachmentFiles(userUpdateDto.profileImgInfo(), user);
+            });
 
         return UserResponse.Get.of(user);
     }
@@ -105,7 +108,6 @@ public class UserService {
      * 제품 첨부파일(대표 이미지 + 상세 이미지) 생성 - 썸네일(대표 이미지)와 상세 이미지 파일을 각각 엔티티로 변환 후 일괄 저장
      */
     private void createUserAttachmentFiles(AttachmentInfo thumbnailAttachmentInfo, User user) {
-
         // 대표 이미지 파일 생성
         UserAttachmentFile primaryImage = createAttachmentFile(thumbnailAttachmentInfo, user, 0,
             true);
