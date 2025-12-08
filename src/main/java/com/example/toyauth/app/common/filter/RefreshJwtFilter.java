@@ -4,14 +4,13 @@ import com.example.toyauth.app.auth.domain.MyUserDetails;
 import com.example.toyauth.app.auth.domain.RefreshToken;
 import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.common.util.JwtProvider;
-import com.example.toyauth.app.user.service.RedisUserService;
+import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,8 +25,8 @@ import static com.example.toyauth.app.common.util.JwtProvider.ACCESS_TOKEN_EXPIR
 public class RefreshJwtFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
-    private final RedisUserService redisUserService;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -54,8 +53,8 @@ public class RefreshJwtFilter extends OncePerRequestFilter {
         optionalToken.ifPresentOrElse(storedToken -> {
             Long userId = storedToken.getUserId();
 
-            MyUserDetails userDetails = redisUserService.getUserDetails(userId)
-                    .orElseGet(() -> redisUserService.loadUserByDB(userId));
+            MyUserDetails userDetails = MyUserDetails.fromUser(
+                Objects.requireNonNull(userRepository.findById(userId).orElse(null)));
 
             String newAccessToken = jwtProvider.generateToken(userDetails, ACCESS_TOKEN_EXPIRATION);
 

@@ -2,11 +2,12 @@ package com.example.toyauth.app.common.filter;
 
 import com.example.toyauth.app.auth.domain.MyUserDetails;
 import com.example.toyauth.app.common.util.JwtProvider;
-import com.example.toyauth.app.user.service.RedisUserService;
+import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,7 +25,7 @@ import java.io.IOException;
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtProvider tokenProvider;
-    private final RedisUserService redisUserService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -37,9 +38,8 @@ public class JwtFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(token) && tokenProvider.validateToken(token)) {
             Long userId = tokenProvider.getUserId(token); // JWT에서 userId 추출
 
-            // Redis에서 사용자 정보 조회 (없으면 DB에서 조회 후 Redis에 저장)
-            MyUserDetails userDetails = redisUserService.getUserDetails(userId)
-                    .orElseGet(() -> redisUserService.loadUserByDB(userId));
+            MyUserDetails userDetails = MyUserDetails.fromUser(
+                Objects.requireNonNull(userRepository.findById(userId).orElse(null)));
 
             if (userDetails != null) {
                 UsernamePasswordAuthenticationToken authentication =
