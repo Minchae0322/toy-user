@@ -27,21 +27,21 @@ public class UserExternalController {
   @GetMapping("/{userId}")
   @Operation(summary = "단일 활성 사용자 조회")
   public ResponseEntity<UserExternalDto> getActivateUserInfo(@PathVariable Long userId) {
-    log.debug("외부 사용자 조회 - userId: {}", userId);
+    log.info("외부 사용자 조회 - userId: {}", userId);
     return ResponseEntity.ok(userService.getUserForExternal(userId));
   }
 
   @GetMapping("")
   @Operation(summary = "활성 사용자 목록 조회")
   public ResponseEntity<List<UserExternalDto>> getUserInfos(@RequestParam List<Long> userIds) {
-    log.debug("외부 사용자 목록 조회 - userIds: {}", userIds);
+    log.info("외부 사용자 목록 조회 - userIds: {}", userIds);
     return ResponseEntity.ok(userService.getUsersForExternal(userIds));
   }
 
   @GetMapping("/{userId}/followings")
   @Operation(summary = "사용자 팔로잉 아이디 목록 조회")
   public ResponseEntity<List<Long>> getUserFollowings(@PathVariable Long userId) {
-    log.debug("팔로잉 목록 조회 - userId: {}", userId);
+    log.info("팔로잉 목록 조회 - userId: {}", userId);
     return ResponseEntity.ok(userService.getUserFollowingIds(userId));
   }
 
