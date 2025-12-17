@@ -10,8 +10,12 @@ import com.example.toyauth.app.file.repository.AttachmentFileRepository;
 import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.follow.repository.FollowRepository;
 import com.example.toyauth.app.user.controller.dto.EncodableDto;
+import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowerSearch;
+import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowingSearch;
 import com.example.toyauth.app.user.controller.dto.UserCreateDto;
 import com.example.toyauth.app.user.controller.dto.UserEncodeDto;
+import com.example.toyauth.app.user.controller.dto.UserFollowResponse.FollowerListResponse;
+import com.example.toyauth.app.user.controller.dto.UserFollowResponse.FollowingListResponse;
 import com.example.toyauth.app.user.controller.dto.UserRequest;
 import com.example.toyauth.app.user.controller.dto.UserResponse;
 import com.example.toyauth.app.user.controller.dto.UserSignRequest.SignupRequest;
@@ -20,12 +24,14 @@ import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.domain.UserAttachmentFile;
 import com.example.toyauth.app.user.repository.UserAttachmentFileRepository;
 import com.example.toyauth.app.user.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -194,6 +200,31 @@ public class UserService {
             .build();
     }
 
+    @Transactional(readOnly = true)
+    public FollowingListResponse getFollowingList(Long userId, Long currentUserId,
+        FollowingSearch followingSearch) {
+
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
+
+        List<Follow> followings = followRepository.findFollowingsByUserId(user.getId(),
+            followingSearch);
+
+
+        return null;
+    }
+
+    @Transactional(readOnly = true)
+    public FollowerListResponse getFollowerList(Long userId, Long currentUserId,
+        FollowerSearch followerSearch) {
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
+
+        List<Follow> followers = followRepository.findFollowersByUserId(user.getId(),
+            followerSearch);
+
+
+        return null;
+    }
+
     private void validateFollowRequest(Long followerId, Long followingId) {
         if (followerId.equals(followingId)) {
             throw new IllegalArgumentException("자기 자신을 팔로우할 수 없습니다");
@@ -227,4 +258,5 @@ public class UserService {
                 .toList())
             .orElse(List.of());
     }
+
 }

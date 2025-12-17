@@ -4,7 +4,10 @@ package com.example.toyauth.app.user.controller;
 import com.example.toyauth.app.common.annotation.CheckUserOwn;
 import com.example.toyauth.app.common.annotation.CheckUserOwnOrAdmin;
 import com.example.toyauth.app.common.annotation.CurrentUserId;
+import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowerSearch;
+import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowingSearch;
 import com.example.toyauth.app.user.controller.dto.UserCreateDto;
+import com.example.toyauth.app.user.controller.dto.UserFollowResponse;
 import com.example.toyauth.app.user.controller.dto.UserRequest;
 import com.example.toyauth.app.user.controller.dto.UserResponse;
 import com.example.toyauth.app.user.controller.dto.UserSignRequest;
@@ -13,17 +16,23 @@ import com.example.toyauth.app.user.controller.dto.UserUpdateDto;
 import com.example.toyauth.app.user.service.EmailVerificationService;
 import com.example.toyauth.app.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "UserController", description = "사용자 로그인")
@@ -85,6 +94,37 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/{userId}/following")
+    @Operation(summary = "팔로잉 목록 조회", description = "특정 유저가 팔로우하는 유저 목록 조회")
+    public ResponseEntity<UserFollowResponse.FollowingListResponse> getFollowingList(
+        @PathVariable Long userId,
+        @CurrentUserId Long currentUserId,
+        @ParameterObject @ModelAttribute FollowingSearch condition) {
+
+        return ResponseEntity.ok(userService.getFollowingList(userId, currentUserId, condition));
+    }
+
+    @GetMapping("/{userId}/followers")
+    @Operation(summary = "팔로워 목록 조회", description = "특정 유저를 팔로우하는 유저 목록 조회")
+    public ResponseEntity<UserFollowResponse.FollowerListResponse> getFollowerList(
+        @PathVariable Long userId,
+        @CurrentUserId Long currentUserId,
+        @ParameterObject @ModelAttribute FollowerSearch condition) {
+
+        return ResponseEntity.ok(userService.getFollowerList(userId, currentUserId, condition));
+    }
+
+
+    @PostMapping("/{userId}/follow")
+    @Operation(summary = "팔로우 토글 (팔로우/언팔로우)", tags = "UserController")
+    public ResponseEntity<UserResponse.FollowToggle> toggleFollow(
+        @PathVariable Long userId,
+        @CurrentUserId Long currentUserId) {
+
+        return ResponseEntity.ok(userService.toggleFollow(currentUserId, userId));
+    }
+
+
     @PostMapping("/auth/email/send-code")
     @Operation(summary = "이메일 인증 코드 발송")
     public ResponseEntity<Void> sendVerificationCode(
@@ -116,13 +156,5 @@ public class UserController {
     }
 
 
-    @PostMapping("/{userId}/follow")
-    @Operation(summary = "팔로우 토글 (팔로우/언팔로우)", tags = "UserController")
-    public ResponseEntity<UserResponse.FollowToggle> toggleFollow(
-        @PathVariable Long userId,
-        @CurrentUserId Long currentUserId) {
-
-        return ResponseEntity.ok(userService.toggleFollow(currentUserId, userId));
-    }
 
 }
