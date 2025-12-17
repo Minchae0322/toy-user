@@ -3,11 +3,9 @@ package com.example.toyauth.app.user.domain;
 import com.example.toyauth.app.base.BaseEntity;
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.enumuration.Role;
-import com.example.toyauth.app.file.domain.AttachmentFile;
 import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.user.controller.dto.UserEncodeDto;
 import com.example.toyauth.app.user.controller.dto.UserRequest;
-import com.example.toyauth.app.user.controller.dto.UserUpdateDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import java.util.ArrayList;
@@ -17,7 +15,6 @@ import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -80,7 +77,7 @@ public class User extends BaseEntity {
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
     @Comment("사용자 프로필 이미지 첨부파일 아이디")
-    private List<UserAttachmentFile> userAttachmentFiles;
+    private List<UserAttachmentFile> userProfiles;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<UserRegion> userRegions;

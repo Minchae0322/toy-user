@@ -24,8 +24,6 @@ import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.domain.UserAttachmentFile;
 import com.example.toyauth.app.user.repository.UserAttachmentFileRepository;
 import com.example.toyauth.app.user.repository.UserRepository;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Positive;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -159,7 +157,7 @@ public class UserService {
     }
 
     private UserExternalDto toUserExternalDto(User user) {
-        AttachmentFileResponse profileFileDto = Optional.ofNullable(user.getUserAttachmentFiles())
+        AttachmentFileResponse profileFileDto = Optional.ofNullable(user.getUserProfiles())
             .filter(files -> !files.isEmpty())
             .flatMap(files -> files.stream()
                 .filter(file -> Boolean.TRUE.equals(file.getIsPrimary()))
@@ -209,8 +207,7 @@ public class UserService {
         List<Follow> followings = followRepository.findFollowingsByUserId(user.getId(),
             followingSearch);
 
-
-        return null;
+        return FollowingListResponse.of(followings, followingSearch.size());
     }
 
     @Transactional(readOnly = true)
@@ -221,8 +218,7 @@ public class UserService {
         List<Follow> followers = followRepository.findFollowersByUserId(user.getId(),
             followerSearch);
 
-
-        return null;
+        return FollowerListResponse.of(followers, followerSearch.size());
     }
 
     private void validateFollowRequest(Long followerId, Long followingId) {

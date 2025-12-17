@@ -31,7 +31,7 @@ public abstract class UserResponse {
                 user.getFollowers().size(),
                 user.getFollowings().size(),
                 isFollowing,
-                user.getUserAttachmentFiles().stream()
+                user.getUserProfiles().stream()
                     .filter(userAttachmentFile -> Boolean.TRUE.equals(
                         userAttachmentFile.getIsPrimary()))
                     .map(AttachmentFileResponse::of)
