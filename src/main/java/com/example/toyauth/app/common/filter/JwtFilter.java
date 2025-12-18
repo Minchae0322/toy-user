@@ -36,21 +36,36 @@ public class JwtFilter extends OncePerRequestFilter {
         String token = tokenProvider.resolveAccessToken(request);
 
         if (StringUtils.hasText(token) && tokenProvider.validateToken(token)) {
-            Long userId = tokenProvider.getUserId(token); // JWT에서 userId 추출
+            Long userId = tokenProvider.getUserId(token);
 
             MyUserDetails userDetails = MyUserDetails.fromUser(
                 Objects.requireNonNull(userRepository.findById(userId).orElse(null)));
 
             if (userDetails != null) {
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-                filterChain.doFilter(request, response);
-                return;
             }
         }
+
+        // 선택적 인증 경로는 JWT 없어도 통과
+        if (isOptionalAuthPath(request.getRequestURI())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // 필수 인증 경로는 인증 정보 있어야 통과
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 
+    }
+
+    private boolean isOptionalAuthPath(String path) {
+        return path.matches("/api/user/\\d+/profile");
     }
 
     @Override
@@ -62,7 +77,6 @@ public class JwtFilter extends OncePerRequestFilter {
             || path.equals("/api/user")
             || path.startsWith("/api/uploads")
             || path.startsWith("/api/user/auth")
-            || path.matches("/api/user/\\d+/profile")
             || path.startsWith("/api/external/")
             || path.startsWith("/api/oauth2")
             || path.startsWith("/api/swagger-ui/")
