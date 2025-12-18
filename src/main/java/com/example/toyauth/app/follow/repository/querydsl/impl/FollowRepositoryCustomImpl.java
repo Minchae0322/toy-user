@@ -22,11 +22,9 @@ public class FollowRepositoryCustomImpl implements FollowRepositoryCustom {
   @Override
   public List<Follow> findFollowingsByUserId(Long userId, FollowingSearch followingSearch) {
     return queryFactory
-        .select(follow)
-        .from(follow)
+        .selectFrom(follow)
         .leftJoin(follow.following, user).fetchJoin()
-        .leftJoin(user.userProfiles, userAttachmentFile)
-        .on(userAttachmentFile.isPrimary.isTrue()).fetchJoin()
+        .leftJoin(user.userProfiles, userAttachmentFile).fetchJoin()
         .where(
             follow.follower.id.eq(userId),
             followingSearch.cursor() != null
@@ -34,7 +32,6 @@ public class FollowRepositoryCustomImpl implements FollowRepositoryCustom {
                 : null
         )
         .orderBy(follow.id.desc())
-        .offset(0)
         .limit(followingSearch.limit())
         .fetch();
   }
@@ -45,7 +42,7 @@ public class FollowRepositoryCustomImpl implements FollowRepositoryCustom {
         .select(follow)
         .from(follow)
         .leftJoin(follow.follower, user).fetchJoin()
-        .leftJoin(user.userProfiles, userAttachmentFile)
+        .leftJoin(user.userProfiles, userAttachmentFile).fetchJoin()
         .where(
             follow.following.id.eq(userId),
             followingSearch.cursor() != null
