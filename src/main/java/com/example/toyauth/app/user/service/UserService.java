@@ -82,7 +82,7 @@ public class UserService {
         User user = findUserByIdAndActivatedOrElseThrow(userId);
 
         Boolean isFollowing = Optional.ofNullable(currentUserId)
-            .map(followingId -> followRepository.existsByFollowerIdAndFollowingId(userId, followingId))
+            .map(followingId -> followRepository.existsByFollowerIdAndFollowingId(followingId, userId))
             .orElse(false);
 
         return UserResponse.UserProfile.of(user, isFollowing);
@@ -194,7 +194,7 @@ public class UserService {
         }
 
         return UserResponse.FollowToggle.builder()
-            .isFollowing(isFollowing)
+            .isFollowing(!isFollowing)
             .build();
     }
 
