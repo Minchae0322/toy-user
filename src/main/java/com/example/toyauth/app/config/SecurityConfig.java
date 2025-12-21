@@ -1,14 +1,11 @@
 package com.example.toyauth.app.config;
 
-import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.auth.service.OAuth2Service;
 import com.example.toyauth.app.common.filter.ExternalAuthenticationFilter;
 import com.example.toyauth.app.common.filter.JwtFilter;
-import com.example.toyauth.app.common.filter.RefreshJwtFilter;
 import com.example.toyauth.app.common.handler.LoginFailureHandler;
 import com.example.toyauth.app.common.handler.LoginSuccessHandler;
 import com.example.toyauth.app.common.handler.LogoutSuccessHandler;
-import com.example.toyauth.app.common.util.JwtProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,7 +34,7 @@ public class SecurityConfig {
 
     private final OAuth2Service oAuth2Service;
     private final JwtFilter jwtFilter;
-    private final RefreshJwtFilter refreshJwtFilter;
+
     private final ExternalAuthenticationFilter externalAuthenticationFilter;
     private final LoginSuccessHandler loginSuccessHandler;
     private final LogoutSuccessHandler logoutSuccessHandler;
@@ -70,7 +67,6 @@ public class SecurityConfig {
     public SecurityFilterChain jwtFilterChain(HttpSecurity http) throws Exception {
         return http
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(refreshJwtFilter, JwtFilter.class)
             .cors(httpSecurityCorsConfigurer -> httpSecurityCorsConfigurer.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
