@@ -1,39 +1,32 @@
 package com.example.toyauth.app.common.handler;
 
+import static com.example.toyauth.app.common.util.JwtProvider.REFRESH_TOKEN_EXPIRATION;
+
 import com.example.toyauth.app.auth.domain.MyUserDetails;
 import com.example.toyauth.app.auth.domain.RefreshToken;
 import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.common.dto.JwtDto;
 import com.example.toyauth.app.common.util.JwtProvider;
 import com.example.toyauth.app.config.Oauth2Properties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URI;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import java.io.IOException;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-import static com.example.toyauth.app.common.util.JwtProvider.REFRESH_TOKEN_EXPIRATION;
-import static org.springframework.util.MimeTypeUtils.APPLICATION_JSON_VALUE;
 
 
 @Getter
 @RequiredArgsConstructor
 @Component
+@Slf4j
 public class LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtProvider jwtProvider;
@@ -74,6 +67,8 @@ public class LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
                 .queryParam("token", accessToken)
                 .build()
                 .toUriString();
+
+        log.info("redirect to {}", redirectUrl);
 
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);
     }
