@@ -32,7 +32,7 @@ public class JwtFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        log.debug(">>>> JwtFilter 진입, URI: {}", request.getRequestURI());
+        log.info(">>>> JwtFilter 진입, URI: {}", request.getRequestURI());
         String token = tokenProvider.resolveAccessToken(request);
 
         if (StringUtils.hasText(token) && tokenProvider.validateToken(token)) {
