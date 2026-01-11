@@ -11,7 +11,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public enum StorageType {
 
-  LOCAL("LOCAL"), // 서버 로컬 디렉토리;
+  LOCAL("LOCAL"),
+  S3("S3")// 서버 로컬 디렉토리;
 
   ;
   private String title;

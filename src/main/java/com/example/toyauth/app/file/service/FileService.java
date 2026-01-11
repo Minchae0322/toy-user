@@ -29,9 +29,12 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class FileService {
 
-  @Qualifier(value = "localFileStorageService")
   private final FileStorageService fileStorageService;
   private final AttachmentFileRepository attachmentFileRepository;
+
+
+  @Value("${storage.type:local}")
+  private String storageType;
 
   @Value("${file.max-size:10485760}")  // 10MB
   private long maxFileSize;
@@ -49,10 +52,8 @@ public class FileService {
     String storeFileName = generateStoreFileName(originalFilename);
 
     try {
-      // 스토리지에 파일 저장
       String fileUrl = fileStorageService.store(file, storeFileName);
 
-      // DB에 파일 메타데이터 저장
       AttachmentFile attachmentFile = AttachmentFile.builder()
           .orgFileNm(originalFilename)
           .storeFileNm(storeFileName)
@@ -61,24 +62,23 @@ public class FileService {
           .fileExt(getFileExtension(originalFilename))
           .fileCode(fileCode)
           .fileExplain(fileExplain)
-          .storageType(StorageType.LOCAL)
+          .storageType(getStorageType())
           .build();
 
       AttachmentFile savedFile = attachmentFileRepository.save(attachmentFile);
-      log.info("파일 업로드 성공 - ID: {}, 파일명: {}", savedFile.getId(), originalFilename);
+      log.info("파일 업로드 성공 - ID: {}, 파일명: {}, 스토리지: {}", savedFile.getId(), originalFilename, storageType);
       return AttachmentFileResponse.from(savedFile);
 
     } catch (Exception e) {
       log.error("파일 업로드 실패: {}", originalFilename, e);
       throw new FileException(FileErrorCode.FILE_UPLOAD_FAILED, originalFilename);
     }
-
   }
 
+  @Transactional
   public List<AttachmentFileResponse> uploadFilesBatch(List<MultipartFile> files, FileCode fileCode,
       String fileExplain) {
 
-    // 파일 검증 및 스토리지 저장
     List<AttachmentFile> attachmentFiles = files.stream()
         .map(file -> {
           validateFile(file);
@@ -98,7 +98,7 @@ public class FileService {
                 .fileExt(getFileExtension(originalFilename))
                 .fileCode(fileCode)
                 .fileExplain(fileExplain)
-                .storageType(StorageType.LOCAL)
+                .storageType(getStorageType())
                 .build();
 
           } catch (Exception e) {
@@ -108,19 +108,14 @@ public class FileService {
         })
         .toList();
 
-    // Batch Insert
     List<AttachmentFile> savedFiles = attachmentFileRepository.saveAll(attachmentFiles);
-
-    log.info("파일 {} 건 업로드 성공", savedFiles.size());
+    log.info("파일 {} 건 업로드 성공, 스토리지: {}", savedFiles.size(), storageType);
 
     return savedFiles.stream()
         .map(AttachmentFileResponse::from)
         .toList();
   }
 
-  /**
-   * 파일 다운로드를 위한 리소스 로드
-   */
   @Transactional(readOnly = true)
   public Resource loadFileAsResource(Long fileId) {
     AttachmentFile file = attachmentFileRepository.findById(fileId)
@@ -134,9 +129,6 @@ public class FileService {
     }
   }
 
-  /**
-   * 파일 정보 조회
-   */
   @Transactional(readOnly = true)
   public AttachmentFileResponse getFileInfo(Long fileId) {
     AttachmentFile file = attachmentFileRepository.findById(fileId)
@@ -145,9 +137,6 @@ public class FileService {
     return AttachmentFileResponse.from(file);
   }
 
-  /**
-   * 파일 삭제
-   */
   @Transactional
   public void deleteFile(Long fileId) {
     AttachmentFile file = attachmentFileRepository.findById(fileId)
@@ -162,9 +151,6 @@ public class FileService {
     }
   }
 
-  /**
-   * 파일 검증
-   */
   private void validateFile(MultipartFile file) {
     if (file == null || file.isEmpty()) {
       throw new FileException(FileErrorCode.INVALID_FILE_EMPTY);
@@ -190,9 +176,6 @@ public class FileService {
     }
   }
 
-  /**
-   * 저장용 파일명 생성 (UUID + 타임스탬프 + 확장자)
-   */
   private String generateStoreFileName(String originalFilename) {
     String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
     String uuid = UUID.randomUUID().toString().substring(0, 8);
@@ -203,13 +186,14 @@ public class FileService {
         .orElseThrow(() -> new FileException(FileErrorCode.INVALID_FILE_NAME));
   }
 
-  /**
-   * 파일 확장자 추출
-   */
   private String getFileExtension(String filename) {
     return Optional.ofNullable(filename)
         .filter(name -> name.contains("."))
         .map(name -> name.substring(name.lastIndexOf(".") + 1))
         .orElse("");
+  }
+
+  private StorageType getStorageType() {
+    return "s3".equalsIgnoreCase(storageType) ? StorageType.S3 : StorageType.LOCAL;
   }
 }

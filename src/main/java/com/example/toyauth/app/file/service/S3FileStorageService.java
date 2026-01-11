@@ -8,6 +8,12 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -16,11 +22,11 @@ import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @Component("s3FileStorageService")
-@ConditionalOnProperty(name = "storage.type", havingValue = "s3")
+@ConditionalOnProperty(name = "storage.type", havingValue = "S3")
 @RequiredArgsConstructor
-public class S3FileStorageService {
+public class S3FileStorageService implements FileStorageService {
 
-  /*private final S3Client s3Client;
+  private final S3Client s3Client;
 
   @Value("${aws.s3.bucket}")
   private String bucketName;
@@ -33,7 +39,6 @@ public class S3FileStorageService {
     try {
       String key = generateS3Key(storeFileName);
 
-      // S3에 파일 업로드
       PutObjectRequest putObjectRequest = PutObjectRequest.builder()
           .bucket(bucketName)
           .key(key)
@@ -43,7 +48,6 @@ public class S3FileStorageService {
 
       s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
-      // S3 URL 생성
       String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key);
 
       log.info("S3 파일 업로드 성공: {}", key);
@@ -60,7 +64,6 @@ public class S3FileStorageService {
     try {
       String key = generateS3Key(storeFileName);
 
-      // S3에서 파일 존재 확인
       HeadObjectRequest headObjectRequest = HeadObjectRequest.builder()
           .bucket(bucketName)
           .key(key)
@@ -68,7 +71,6 @@ public class S3FileStorageService {
 
       s3Client.headObject(headObjectRequest);
 
-      // Pre-signed URL 생성하여 Resource 반환
       String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key);
       return new UrlResource(fileUrl);
 
@@ -99,11 +101,8 @@ public class S3FileStorageService {
     }
   }
 
-  *//**
-   * S3 Key 생성 (폴더 구조 포함)
-   *//*
   private String generateS3Key(String storeFileName) {
     String dateFolder = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
     return String.format("uploads/%s/%s", dateFolder, storeFileName);
-  }*/
+  }
 }
