@@ -3,6 +3,7 @@ package com.example.toyauth.app.file.controller;
 import static com.example.toyauth.app.common.util.FileUtil.determineContentType;
 import static com.example.toyauth.app.common.util.FileUtil.encodeFileName;
 
+import com.example.toyauth.app.common.annotation.CurrentUserId;
 import com.example.toyauth.app.common.enumuration.FileCode;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.controller.dto.PresignedUrlResponse;
@@ -13,8 +14,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -102,32 +101,32 @@ public class FileController {
   }
 
 
-
-// === Presigned URL 방식 (S3 전용) ===
+  // === Presigned URL 방식 (S3 전용) ===
   @Operation(
       summary = "S3 업로드용 Presigned URL 발급",
       description = """
-        클라이언트가 S3에 직접 파일을 업로드할 수 있는 임시 URL을 발급합니다.
-        
-        **사용 흐름:**
-        1. 이 API로 Presigned URL 발급
-        2. 발급된 URL로 클라이언트가 S3에 직접 PUT 요청
-        3. `/presigned/complete` API로 업로드 완료 처리
-        
-        **주의사항:**
-        - URL은 기본 5분 후 만료됩니다.
-        - 업로드 시 Content-Type 헤더를 요청 시 전달한 값과 동일하게 설정해야 합니다.
-        """
+          클라이언트가 S3에 직접 파일을 업로드할 수 있는 임시 URL을 발급합니다.
+          
+          **사용 흐름:**
+          1. 이 API로 Presigned URL 발급
+          2. 발급된 URL로 클라이언트가 S3에 직접 PUT 요청
+          3. `/presigned/complete` API로 업로드 완료 처리
+          
+          **주의사항:**
+          - URL은 기본 5분 후 만료됩니다.
+          - 업로드 시 Content-Type 헤더를 요청 시 전달한 값과 동일하게 설정해야 합니다.
+          """
   )
   @GetMapping("/presigned/upload")
   public ResponseEntity<PresignedUrlResponse> getPresignedUploadUrl(
       @Parameter(description = "원본 파일명", example = "document.pdf", required = true)
       @RequestParam String fileName,
-
       @Parameter(description = "파일 MIME 타입", example = "application/pdf", required = true)
-      @RequestParam String contentType) {
+      @RequestParam String contentType,
+      @CurrentUserId Long currentUserId
+      ) {
 
-    return ResponseEntity.ok(getS3Service().generateUploadUrl(fileName, contentType));
+    return ResponseEntity.ok(getS3Service().generateUploadUrl(fileName, contentType, currentUserId));
   }
 
 

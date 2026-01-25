@@ -41,6 +41,10 @@ public class AttachmentFile extends BaseEntity {
     @Comment("파일 코드")
     private FileCode fileCode;
 
+    @Column(name = "user_id")
+    @Comment("업로드한 사용자 ID")
+    private Long userId;
+
     @Column(name = "org_file_nm")
     @Comment("원본 파일 명")
     private String orgFileNm;

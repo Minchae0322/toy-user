@@ -10,6 +10,7 @@ import com.example.toyauth.app.file.controller.dto.UploadCompleteRequest;
 import com.example.toyauth.app.file.domain.AttachmentFile;
 
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,12 +61,16 @@ public class S3PresignedUrlService {
   @Value("${file.allowed-extensions:jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx}")
   private String allowedExtensions;
 
+  @Value("${file.daily-upload-limit:30}")
+  private int dailyUploadLimit;
+
   /**
    * 업로드용 Presigned URL 발급
    */
-  public PresignedUrlResponse generateUploadUrl(String originalFileName, String contentType) {
+  public PresignedUrlResponse generateUploadUrl(String originalFileName, String contentType, Long currentUserId) {
     validateFileName(originalFileName);
     validateExtension(originalFileName);
+    validateDailyLimit(currentUserId);
 
     String storeFileName = generateStoreFileName(originalFileName);
     String s3Key = generateS3Key(storeFileName);
@@ -238,6 +243,16 @@ public class S3PresignedUrlService {
     if (!allowed.contains(ext.toLowerCase())) {
       throw new FileException(FileErrorCode.INVALID_FILE_EXTENSION,
           String.format("Allowed: %s", allowedExtensions));
+    }
+  }
+
+  private void validateDailyLimit(Long userId) {
+    LocalDateTime todayStart = LocalDate.now().atStartOfDay();
+    long todayCount = attachmentFileRepository.countByUserIdAndCreatedAtAfter(userId, todayStart);
+
+    if (todayCount >= dailyUploadLimit) {
+      throw new FileException(FileErrorCode.DAILY_LIMIT_EXCEEDED,
+          String.format("하루 최대 %d개까지 업로드 가능합니다.", dailyUploadLimit));
     }
   }
 }
