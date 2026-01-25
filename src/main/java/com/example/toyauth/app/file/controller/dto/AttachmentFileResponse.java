@@ -1,4 +1,4 @@
-package com.example.toyauth.app.file.domain.dto;
+package com.example.toyauth.app.file.controller.dto;
 
 import com.example.toyauth.app.common.enumuration.FileCode;
 import com.example.toyauth.app.common.enumuration.StorageType;

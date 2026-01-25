@@ -1,6 +1,6 @@
 package com.example.toyauth.app.user.controller.dto;
 
-import com.example.toyauth.app.file.domain.dto.AttachmentFileRequest;
+import com.example.toyauth.app.file.controller.dto.AttachmentFileRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;

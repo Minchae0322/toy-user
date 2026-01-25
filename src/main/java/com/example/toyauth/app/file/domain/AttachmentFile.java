@@ -53,6 +53,10 @@ public class AttachmentFile extends BaseEntity {
     @Comment("파일 url")
     private String fileUrl;
 
+    @Column(name = "s3_key", length = 500)
+    @Comment("S3 객체 키")
+    private String s3Key;
+
     @Comment("파일 사이즈")
     private Long fileSize;
 

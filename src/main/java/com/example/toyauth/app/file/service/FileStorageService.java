@@ -25,4 +25,5 @@ public interface FileStorageService {
    * @param storeFileName 삭제할 파일명
    */
   void delete(String storeFileName);
+
 }

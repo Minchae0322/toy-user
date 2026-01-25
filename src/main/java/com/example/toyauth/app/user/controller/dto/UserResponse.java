@@ -2,7 +2,7 @@ package com.example.toyauth.app.user.controller.dto;
 
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.enumuration.Role;
-import com.example.toyauth.app.file.domain.dto.AttachmentFileResponse;
+import com.example.toyauth.app.file.controller.dto.AttachmentFileResponse;
 import com.example.toyauth.app.user.domain.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 
