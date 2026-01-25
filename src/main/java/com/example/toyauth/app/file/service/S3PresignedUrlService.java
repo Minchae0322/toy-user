@@ -32,7 +32,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "storage.type", havingValue = "s3")
+@ConditionalOnProperty(name = "storage.type", havingValue = "S3")
 public class S3PresignedUrlService {
 
   private final S3Client s3Client;
@@ -53,6 +53,9 @@ public class S3PresignedUrlService {
 
   @Value("${file.max-size:10485760}")
   private long maxFileSize;
+
+  @Value("${aws.s3.cdn-url:https://yogurtte.com}")
+  private String cdnUrl;
 
   @Value("${file.allowed-extensions:jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx}")
   private String allowedExtensions;
@@ -114,9 +117,9 @@ public class S3PresignedUrlService {
         .s3Key(request.getS3Key())
         .fileSize(fileSize)
         .fileExt(getFileExtension(request.getOriginalFileName()))
-        .fileCode(FileCode.valueOf(request.getFileCode()))
+        .fileCode(FileCode.ofCode(request.getFileCode()))
         .fileExplain(request.getFileExplain())
-        .storageType(StorageType.S3)
+        .storageType(StorageType.LOCAL)
         .build();
 
     AttachmentFile saved = attachmentFileRepository.save(attachmentFile);
@@ -189,6 +192,11 @@ public class S3PresignedUrlService {
   }
 
   private String buildFileUrl(String s3Key) {
+    if (cdnUrl != null && !cdnUrl.isBlank()) {
+      // CDN URL 사용
+      return String.format("%s/%s", cdnUrl, s3Key);
+    }
+    // CDN 없으면 S3 직접 URL
     return String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, s3Key);
   }
 
