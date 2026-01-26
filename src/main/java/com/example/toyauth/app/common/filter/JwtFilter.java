@@ -1,7 +1,11 @@
 package com.example.toyauth.app.common.filter;
 
 import com.example.toyauth.app.auth.domain.MyUserDetails;
+import com.example.toyauth.app.common.exception.ErrorCode;
+import com.example.toyauth.app.common.exception.RestApiException;
+import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.common.util.JwtProvider;
+import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -38,8 +42,10 @@ public class JwtFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(token) && tokenProvider.validateToken(token)) {
             Long userId = tokenProvider.getUserId(token);
 
-            MyUserDetails userDetails = MyUserDetails.fromUser(
-                Objects.requireNonNull(userRepository.findById(userId).orElse(null)));
+            User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_FOUND));
+
+            MyUserDetails userDetails = MyUserDetails.fromUser(user);
 
             if (userDetails != null) {
                 UsernamePasswordAuthenticationToken authentication =
