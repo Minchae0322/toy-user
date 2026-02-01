@@ -6,6 +6,26 @@ server:
   port: ${SERVER_PORT:8081}
   domain: ${SERVER_DOMAIN}
 
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true    # 이거 추가! liveness/readiness endpoint 활성화
+  health:
+    db:
+      enabled: false
+    redis:
+      enabled: false
+    kafka:
+      enabled: false
+    mongo:
+      enabled: false
+
 spring:
   data:
     redis:
