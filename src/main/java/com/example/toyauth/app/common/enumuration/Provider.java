@@ -11,6 +11,9 @@ import java.util.Arrays;
 public enum Provider {
 
     GITHUB("github"),
+    GOOGLE("google"),
+    KAKAO("kakao"),
+    NAVER("naver"),
     COMMON("common");
 
 
