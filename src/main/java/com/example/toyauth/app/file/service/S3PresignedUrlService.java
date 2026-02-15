@@ -58,7 +58,7 @@ public class S3PresignedUrlService {
   @Value("${aws.s3.cdn-url:https://yogurtte.com}")
   private String cdnUrl;
 
-  @Value("${file.allowed-extensions:jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx}")
+  @Value("${file.allowed-extensions}")
   private String allowedExtensions;
 
   @Value("${file.daily-upload-limit:30}")

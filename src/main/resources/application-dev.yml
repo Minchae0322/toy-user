@@ -125,7 +125,7 @@ file:
   upload:
     path: ${FILE_UPLOAD_PATH:/app/uploads}
   max-size: ${FILE_MAX_SIZE:10485760}
-  allowed-extensions: ${FILE_ALLOWED_EXTENSIONS:jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx}
+  allowed-extensions: ${FILE_ALLOWED_EXTENSIONS:jpg,jpeg,jfif,png,apng,gif,bmp,webp,avif,tiff,tif,heic,heif,ico,pdf,doc,docx,xls,xlsx}
   daily-upload-limit: ${FILE_DAILY_UPLOAD_LIMIT:30}
 
 storage:
