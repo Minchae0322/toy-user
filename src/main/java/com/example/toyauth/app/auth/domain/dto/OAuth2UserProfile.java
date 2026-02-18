@@ -17,17 +17,20 @@ public class OAuth2UserProfile {
 
     private String provider; // 로그인한 서비스
 
+    private String email;
+
     private Map<String, Object> attributes;
 
     public User toEntity() {
         return User.builder()
-                .provider(Provider.ofProvider(provider))
-                .providerId(id)
-                .username(id)
-                .role(Role.USER)
-                .activated(true)
-                .nickname(RandomNicknameUtil.generateRandomNickname())
-                .build();
+            .provider(Provider.ofProvider(provider))
+            .providerId(id)
+            .email(email)
+            .username(id)
+            .role(Role.USER)
+            .activated(true)
+            .nickname(RandomNicknameUtil.generateRandomNickname())
+            .build();
     }
 
 }

@@ -12,10 +12,11 @@ public enum OAuthAttributes {
     NAVER("naver", (attribute) -> {
         Map<String, Object> userAttribute = (Map<String, Object>) attribute.get("response");
         return OAuth2UserProfile.builder()
-                .id((String) userAttribute.get("id"))
-                .attributes(userAttribute)
-                .provider("naver")
-                .build();
+            .id((String) userAttribute.get("id"))
+            .email((String) userAttribute.get("email"))
+            .attributes(userAttribute)
+            .provider("naver")
+            .build();
     }
     ),
     GOOGLE("google", (attribute) -> OAuth2UserProfile.builder()
