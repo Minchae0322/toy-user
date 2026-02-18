@@ -113,8 +113,8 @@ public class AuthService  {
             .httpOnly(true)
             .secure(true)   // 로컬 개발 시 false
             .path("/")
-            .maxAge(Duration.ofDays(14))
-            .sameSite("Strict")
+            .maxAge(Duration.ofMillis(REFRESH_TOKEN_EXPIRATION))
+            .sameSite("Lax")
             .build();
 
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
