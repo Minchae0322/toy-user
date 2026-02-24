@@ -16,7 +16,8 @@ public enum FileCode {
     FEED("FEED","피드 업로드 이미지"),
     BATTLE("BATTLE", "배틀 업로드 이미지"),
     PROFILE("PROFILE", "프로필 사진 이미지"),
-    BATTLE_ITEM("BATTLE_ITEM", "배틀 아이템 업로드 이미지")
+    BATTLE_ITEM("BATTLE_ITEM", "배틀 아이템 업로드 이미지"),
+    CARRIER("CARRIER", "캐리어 업로드 이미지")
     ;
 
     private String title;
