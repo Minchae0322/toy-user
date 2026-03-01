@@ -19,6 +19,7 @@ public abstract class UserResponse {
         @Schema(description = "팔로워 수") Integer followerCount,
         @Schema(description = "팔로잉 수") Integer followingCount,
         @Schema(description = "팔로잉 여부") Boolean isFollowing,
+        @Schema(description = "사용자 이메일") String email,
         @Schema(description = "프로필 사진") AttachmentFileResponse profilePicture,
         @Schema(description = "계정 생성 일") LocalDateTime createdAt,
         @Schema(description = "계정 정보 수정일") LocalDateTime updatedAt
@@ -31,6 +32,7 @@ public abstract class UserResponse {
                 user.getFollowers().size(),
                 user.getFollowings().size(),
                 isFollowing,
+                user.getEmail(),
                 user.getUserProfiles().stream()
                     .filter(userAttachmentFile -> Boolean.TRUE.equals(
                         userAttachmentFile.getIsPrimary()))
@@ -55,16 +57,18 @@ public abstract class UserResponse {
         @Schema(description = "유저 권한") Role role,
         @Schema(description = "로그인 플랫폼") Provider provider,
         @Schema(description = "계정 생성 일") LocalDateTime createdAt,
-        @Schema(description = "계정 정보 수정일") LocalDateTime updatedAt
+        @Schema(description = "계정 정보 수정일") LocalDateTime updatedAt,
+        @Schema(description = "사용자 이메일") String email
     ) {
         public static Get of(User user) {
             return new Get(
-                user.getId(),
-                user.getNickname(),
-                user.getRole(),
-                user.getProvider(),
-                user.getCreatedAt(),
-                user.getUpdatedAt()
+                    user.getId(),
+                    user.getNickname(),
+                    user.getRole(),
+                    user.getProvider(),
+                    user.getCreatedAt(),
+                    user.getUpdatedAt(),
+                    user.getEmail()
             );
         }
     }
