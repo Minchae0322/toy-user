@@ -41,4 +41,10 @@ out/
 *.properties
 src/main/resources/application-local.yml
 src/main/resources/application-dev-local.yml
-toy.env
+toy.envcompose.yaml
+gradlew
+auth.jar
+Dockerfile
+compose.yaml
+auth.jar
+Dockerfile
