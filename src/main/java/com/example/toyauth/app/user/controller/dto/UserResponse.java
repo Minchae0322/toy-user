@@ -25,7 +25,8 @@ public abstract class UserResponse {
         @Schema(description = "계정 정보 수정일") LocalDateTime updatedAt
     ) {
         public static UserProfile of(User user, Boolean isFollowing) {
-            return new UserProfile(
+
+          return new UserProfile(
                 user.getId(),
                 user.getNickname(),
                 user.getDescription(),
