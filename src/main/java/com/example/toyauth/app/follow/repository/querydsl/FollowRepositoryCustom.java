@@ -9,5 +9,8 @@ public interface FollowRepositoryCustom {
 
   List<Follow> findFollowingsByUserId(Long userId, FollowingSearch followingSearch);
 
+  List<Long> findFollowingIdsByUserId(Long userId);
+
+
   List<Follow> findFollowersByUserId(Long userId, FollowerSearch followingSearch);
 }

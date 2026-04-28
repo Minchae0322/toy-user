@@ -37,6 +37,17 @@ public class FollowRepositoryCustomImpl implements FollowRepositoryCustom {
   }
 
   @Override
+  public List<Long> findFollowingIdsByUserId(Long userId) {
+    return queryFactory
+        .select(follow.following.id)
+        .from(follow)
+        .where(
+            follow.follower.id.eq(userId)
+        )
+        .fetch();
+  }
+
+  @Override
   public List<Follow> findFollowersByUserId(Long userId, FollowerSearch followingSearch) {
     return queryFactory
         .select(follow)
