@@ -9,6 +9,7 @@ import com.example.toyauth.app.file.controller.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
 import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.follow.repository.FollowRepository;
+import com.example.toyauth.app.notification.event.FollowCreatedNotificationEvent;
 import com.example.toyauth.app.user.controller.dto.EncodableDto;
 import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowerSearch;
 import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowingSearch;
@@ -27,6 +28,7 @@ import com.example.toyauth.app.user.repository.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,7 @@ public class UserService {
     private final EmailVerificationService emailVerificationService;
     private final AttachmentFileRepository attachmentFileRepository;
     private final UserAttachmentFileRepository userAttachmentFileRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public Long createUser(UserCreateDto userCreateDto) {
         User user = userCreateDto.toEntity();
@@ -188,14 +191,54 @@ public class UserService {
         boolean isFollowing = followRepository.existsByFollowerIdAndFollowingId(followerId, followingId);
 
         if (isFollowing) {
+            // 언팔로우 — 알림 이벤트 없음
             followRepository.deleteByFollowerIdAndFollowingId(followerId, followingId);
         } else {
-            followRepository.save(createFollow(followerId, followingId));
+            // 신규 팔로우 — 저장 후 알림 이벤트 발행 (AFTER_COMMIT 단계에서 Kafka 송출)
+            Follow follow = createFollow(followerId, followingId);
+            followRepository.save(follow);
+            publishFollowCreatedEvent(follow);
         }
 
         return UserResponse.FollowToggle.builder()
             .isFollowing(!isFollowing)
             .build();
+    }
+
+    /**
+     * 신규 팔로우 발생 시 알림 도메인 이벤트 발행.
+     *
+     * <p>Spring {@link ApplicationEventPublisher} 로 발행하면
+     * {@code UserNotificationKafkaPublisher} 가 AFTER_COMMIT 단계에서 받아
+     * {@code user.notifications} 토픽으로 송출한다.
+     */
+    private void publishFollowCreatedEvent(Follow follow) {
+        User follower = follow.getFollower();
+        User following = follow.getFollowing();
+
+        String followerProfileImageUrl = resolvePrimaryProfileImageUrl(follower);
+
+        eventPublisher.publishEvent(new FollowCreatedNotificationEvent(
+            follower.getId(),
+            follower.getNickname(),
+            followerProfileImageUrl,
+            following.getId()
+        ));
+    }
+
+    /**
+     * 사용자의 대표 프로필 이미지 URL 조회 — 없으면 null.
+     */
+    private String resolvePrimaryProfileImageUrl(User user) {
+        return Optional.ofNullable(user.getUserProfiles())
+            .filter(files -> !files.isEmpty())
+            .flatMap(files -> files.stream()
+                .filter(file -> Boolean.TRUE.equals(file.getIsPrimary()))
+                .findFirst())
+            .map(UserAttachmentFile::getAttachFileId)
+            .flatMap(attachmentFileRepository::findById)
+            .map(file -> file.getFileUrl())
+            .orElse(null);
     }
 
     @Transactional(readOnly = true)

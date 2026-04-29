@@ -10,10 +10,25 @@ server:
 app:
   internal:
     api-key: ${INTERNAL_API_KEY}
+  kafka:
+    notification:
+      events-topic: ${KAFKA_NOTIFICATION_EVENTS_TOPIC:user.notifications}
+      settings-topic: ${KAFKA_NOTIFICATION_SETTINGS_TOPIC:user.notification-settings}
 
 spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: ${KAFKA_PRODUCER_ACKS:all}
+      retries: ${KAFKA_PRODUCER_RETRIES:3}
+      properties:
+        enable.idempotence: ${KAFKA_PRODUCER_IDEMPOTENCE:true}
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 120000
+        request.timeout.ms: 30000
 
   mail:
     host: ${MAIL_HOST}
