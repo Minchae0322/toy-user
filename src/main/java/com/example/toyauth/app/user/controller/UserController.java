@@ -6,21 +6,19 @@ import com.example.toyauth.app.common.annotation.CheckUserOwnOrAdmin;
 import com.example.toyauth.app.common.annotation.CurrentUserId;
 import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowerSearch;
 import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowingSearch;
+import com.example.toyauth.app.user.controller.dto.PasswordResetRequest;
 import com.example.toyauth.app.user.controller.dto.UserCreateDto;
 import com.example.toyauth.app.user.controller.dto.UserFollowResponse;
 import com.example.toyauth.app.user.controller.dto.UserRequest;
 import com.example.toyauth.app.user.controller.dto.UserResponse;
 import com.example.toyauth.app.user.controller.dto.UserSignRequest;
 import com.example.toyauth.app.user.controller.dto.UserSignResponse.SignupResponse;
-import com.example.toyauth.app.user.controller.dto.UserUpdateDto;
 import com.example.toyauth.app.user.service.EmailVerificationService;
+import com.example.toyauth.app.user.service.PasswordResetService;
 import com.example.toyauth.app.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
@@ -32,7 +30,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "UserController", description = "사용자 로그인")
@@ -44,6 +41,7 @@ public class UserController {
 
     private final UserService userService;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("")
     @Operation(summary = "사용자 생성",
@@ -155,6 +153,37 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/auth/password/send-code")
+    @Operation(
+        summary = "비밀번호 재설정 인증 코드 발송",
+        description = "이메일 enumeration 방지를 위해 가입/미가입 여부와 무관하게 200 OK 반환"
+    )
+    public ResponseEntity<Void> sendPasswordResetCode(
+        @Valid @RequestBody PasswordResetRequest.SendCodeRequest request
+    ) {
+        log.info("비번 재설정 코드 발송 요청 - email: {}", request.email());
+        passwordResetService.sendResetCode(request.email());
+        return ResponseEntity.ok().build();
+    }
 
+    @PostMapping("/auth/password/verify-code")
+    @Operation(summary = "비밀번호 재설정 인증 코드 확인", description = "성공 시 일회용 reset 토큰 반환")
+    public ResponseEntity<String> verifyPasswordResetCode(
+        @Valid @RequestBody PasswordResetRequest.VerifyCodeRequest request
+    ) {
+        log.info("비번 재설정 코드 확인 - email: {}", request.email());
+        String token = passwordResetService.verifyResetCode(request.email(), request.code());
+        return ResponseEntity.ok(token);
+    }
+
+    @PostMapping("/auth/password/reset")
+    @Operation(summary = "비밀번호 재설정", description = "verify-code에서 받은 토큰으로 새 비밀번호 적용")
+    public ResponseEntity<Void> resetPassword(
+        @Valid @RequestBody PasswordResetRequest.ResetRequest request
+    ) {
+        log.info("비번 재설정 확정 - email: {}", request.email());
+        passwordResetService.resetPassword(request.email(), request.token(), request.newPassword());
+        return ResponseEntity.ok().build();
+    }
 
 }
