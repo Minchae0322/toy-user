@@ -7,7 +7,6 @@ import com.example.toyauth.app.notification.domain.NotificationChannel;
 import com.example.toyauth.app.notification.domain.UserNotificationSetting;
 import com.example.toyauth.app.notification.event.NotificationSettingChangedEvent;
 import com.example.toyauth.app.notification.repository.UserNotificationSettingRepository;
-import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -51,8 +50,7 @@ public class UserNotificationSettingService {
         NotificationSettingRequest.UpdateOne request
     ) {
         UserNotificationSetting entity = upsert(
-            userId, request.category(), request.channel(), request.enabled()
-        );
+            userId, request.category(), request.channel(), request.enabled());
 
         // AFTER_COMMIT 에서 Kafka 발행되도록 도메인 이벤트 발행
         publishChangedEvent(entity);
@@ -111,12 +109,6 @@ public class UserNotificationSettingService {
      * Kafka 동기화용 도메인 이벤트 발행.
      */
     private void publishChangedEvent(UserNotificationSetting entity) {
-        eventPublisher.publishEvent(new NotificationSettingChangedEvent(
-            entity.getUserId(),
-            entity.getCategory(),
-            entity.getChannel(),
-            entity.isEnabled(),
-            LocalDateTime.now()
-        ));
+        eventPublisher.publishEvent(NotificationSettingChangedEvent.from(entity));
     }
 }

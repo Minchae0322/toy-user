@@ -29,6 +29,7 @@
 | `FcmTokenKafkaPublisher` | AFTER_COMMIT 단계에서 `user.fcm-tokens`(compacted) 토픽 발행 |
 | `UserExternalController` | `/external/users/**` — chat-service 등 내부 시스템용 사용자/토큰 조회 (internal API key 인증) |
 | `KafkaProducerConfig` | 공용 `KafkaTemplate<String,Object>` Bean (idempotent producer) |
+| `KafkaTopicConfig` | 세 토픽 `NewTopic` Bean — partition / cleanup.policy / retention 의 SoT |
 
 발행은 모두 `@TransactionalEventListener(AFTER_COMMIT)` — DB 트랜잭션이 커밋되어야만 외부로 발행되므로 롤백된 이벤트가 새지 않는다.
 
@@ -76,13 +77,52 @@ unique `(user_id, device_id)`, unique `(token)`, idx `(user_id)`.
 
 ## Kafka 토픽 스펙
 
+### 토픽 관리 (ownership / 생성)
+
+토픽 spec(파티션 / cleanup.policy / retention)의 **source of truth 는 user-region 의 `KafkaTopicConfig`**.
+`KafkaAdmin` 이 부팅 시 idempotent 하게 ensure 한다 — 없으면 생성, 있으면 그대로.
+
+**왜 user-region 이 owner 인가**
+
+- user-region 이 데이터의 producer 이자 알림 도메인의 owner
+- compacted 토픽 두 개의 spec(특히 `cleanup.policy=compact`) 이 어긋나면 chat-service 의 카피본
+  replay 보장이 깨짐 → consumer 쪽에서 만들면 drift 위험이 커짐
+- 양쪽이 동시에 `NewTopic` 선언해도 idempotent 라 충돌은 안 나지만, 같은 spec 을 두 곳에 손으로
+  유지해야 하므로 SoT 를 한 곳으로 고정
+
+**chat-service 는**
+
+- 토픽 생성/관리 코드를 두지 않는다 (컨슈머만 붙임)
+- 토픽이 아직 없는 상태로 컨슈머가 먼저 떠도 빈 구독으로 대기 → user-region 부팅 시 ensure 후 정상 동작
+
+**`NewTopic` 의 한계 — 알아둬야 할 점**
+
+- **"없을 때만 생성"**. 이미 만들어진 토픽의 partition 수나 config 는 변경하지 않음
+- 운영에서 spec 변경(파티션 늘리기, retention 조정 등)은 `kafka-topics.sh --alter` 또는 Terraform 으로
+  직접. 코드 수정만으로는 반영되지 않음
+- compacted 토픽의 partition 수 변경은 특히 위험 — 같은 key 가 다른 파티션에 떨어지면 compaction
+  정합성이 깨짐 → 처음에 충분히 잡고 변경하지 않는 전제로 설계
+- 실서비스 가면 `NewTopic` Bean 보다 **Terraform/IaC** 로 분리하는 게 정석 (앱 배포와 토픽 변경 분리,
+  drift detection, 권한 분리). 토이 단계는 `NewTopic` 으로 충분
+
+**환경별 replication factor**
+
+| 환경 | 값 | 비고 |
+|---|---|---|
+| local / dev | 1 | 단일 브로커 |
+| prod | 3 | 표준 |
+
+`KAFKA_REPLICATION_FACTOR` 환경변수로 제어 (디폴트 1).
+
+---
+
 ### 1. `user.notifications` — 알림 이벤트 (일반 토픽)
 
 - **producer**: user-region (`UserNotificationKafkaPublisher`)
 - **consumer**: chat-service
 - **key**: `recipientUserId` (String) — 같은 수신자 이벤트는 같은 파티션 → 순서 보장
 - **value**: JSON (아래 페이로드)
-- **권장 파티션**: 6
+- **partitions**: 3
 - **retention**: 7일
 
 #### 페이로드 (`KafkaNotificationDto`)
@@ -135,7 +175,9 @@ unique `(user_id, device_id)`, unique `(token)`, idx `(user_id)`.
 - **consumer**: chat-service (자기 측 캐시/DB 에 upsert)
 - **key**: `"{userId}:{category}:{channel}"` — 같은 조합의 최신 메시지만 보존
 - **value**: JSON (아래 페이로드)
+- **partitions**: 3
 - **cleanup.policy**: `compact`
+- **delete.retention.ms**: 7일 — tombstone(삭제 신호) 보존. 디폴트 24h 는 컨슈머 다운이 그 이상이면 위험
 
 #### 페이로드 (`KafkaNotificationSettingMessage`)
 
@@ -160,7 +202,9 @@ unique `(user_id, device_id)`, unique `(token)`, idx `(user_id)`.
 - **consumer**: chat-service (자기 측 토큰 카피본 upsert/제거)
 - **key**: `"{userId}:{deviceId}"` — 같은 (사용자, 디바이스) 조합의 최신 상태만 보존
 - **value**: JSON (아래 페이로드)
+- **partitions**: 3
 - **cleanup.policy**: `compact`
+- **delete.retention.ms**: 7일 — `active=false` tombstone 메시지 보존. chat-service 다운 동안에도 안전하게 받도록
 
 #### 페이로드 (`KafkaFcmTokenMessage`)
 
@@ -338,17 +382,21 @@ chat-service 측에서도 `eventType` 분기만 추가하면 끝.
 | `KAFKA_NOTIFICATION_EVENTS_TOPIC` | `user.notifications` | 알림 이벤트 토픽 |
 | `KAFKA_NOTIFICATION_SETTINGS_TOPIC` | `user.notification-settings` | 설정 동기화 토픽 |
 | `KAFKA_NOTIFICATION_FCM_TOKENS_TOPIC` | `user.fcm-tokens` | FCM 토큰 동기화 토픽 (compacted) |
+| `KAFKA_REPLICATION_FACTOR` | `1` | `NewTopic` 생성 시 replica 수. 운영은 `3` 권장 |
 
 ---
 
 ## chat-service 측 연동 체크리스트
 
+> **토픽 spec 은 user-region 의 `KafkaTopicConfig` 가 SoT.** chat-service 는 토픽을 생성하지 말고
+> 컨슈머만 붙인다. 토픽이 아직 없으면 user-region 부팅 시 `KafkaAdmin` 이 ensure 하므로 빈 구독
+> 상태로 잠시 대기하면 됨.
+
 - [ ] `KafkaNotificationDto` 정의 — 위 페이로드 필드와 호환 (필드명 일치, `USE_TYPE_INFO_HEADERS=false` 라 클래스 풀패스 무관)
 - [ ] `user.notification-settings` consumer 추가 — 컨슈머 그룹 분리, 자기 DB/캐시 upsert
-- [ ] settings 토픽 `NewTopic` Bean 에 `cleanup.policy=compact` 설정
 - [ ] eventType 라우팅 분기 (FOLLOW_CREATED → 푸시 메시지 본문 생성)
 - [ ] `eventId` 기반 dedup (Redis SET 등으로 짧은 TTL)
 - [ ] 발송 직전 카피본에서 `(recipientUserId, category, channel)` 조회 → enabled=false 면 skip
-- [ ] `user.fcm-tokens` consumer 추가 — `cleanup.policy=compact`, 자기 측 토큰 카피본에 `(userId, deviceId)` 단위 upsert. `active=false` 메시지 받으면 해당 키 제거 (또는 비활성)
+- [ ] `user.fcm-tokens` consumer 추가 — 자기 측 토큰 카피본에 `(userId, deviceId)` 단위 upsert. `active=false` 메시지 받으면 해당 키 제거 (또는 비활성)
 - [ ] FCM 발송 시 `(recipientUserId)` 의 `active=true` 토큰들을 모아 `MulticastMessage` 로 일괄 발송
 - [ ] 카피본 미스 시 `/external/users/{userId}/fcm-tokens` 단건 폴백 호출 후 캐시 보충 (재기동 직후 등)

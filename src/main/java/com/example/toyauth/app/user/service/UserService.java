@@ -251,17 +251,10 @@ public class UserService {
      * {@code user.notifications} 토픽으로 송출한다.
      */
     private void publishFollowCreatedEvent(Follow follow) {
-        User follower = follow.getFollower();
-        User following = follow.getFollowing();
-
-        String followerProfileImageUrl = resolvePrimaryProfileImageUrl(follower);
-
-        eventPublisher.publishEvent(new FollowCreatedNotificationEvent(
-            follower.getId(),
-            follower.getNickname(),
-            followerProfileImageUrl,
-            following.getId()
-        ));
+        String followerProfileImageUrl = resolvePrimaryProfileImageUrl(follow.getFollower());
+        eventPublisher.publishEvent(
+            FollowCreatedNotificationEvent.from(follow, followerProfileImageUrl)
+        );
     }
 
     /**

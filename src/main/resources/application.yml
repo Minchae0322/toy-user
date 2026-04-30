@@ -11,6 +11,9 @@ app:
   internal:
     api-key: ${INTERNAL_API_KEY}
   kafka:
+    # 토픽 spec 은 KafkaTopicConfig 에서 NewTopic Bean 으로 관리.
+    # 로컬/개발은 단일 브로커이므로 1, 운영은 3 권장.
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
     notification:
       events-topic: ${KAFKA_NOTIFICATION_EVENTS_TOPIC:user.notifications}
       settings-topic: ${KAFKA_NOTIFICATION_SETTINGS_TOPIC:user.notification-settings}
