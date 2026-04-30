@@ -3,6 +3,7 @@ package com.example.toyauth.app.user.service;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
+import com.example.toyauth.app.external.controller.dto.UserFcmTokensExternalDto;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileRequest;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileRequest.AttachmentInfo;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileResponse;
@@ -23,10 +24,14 @@ import com.example.toyauth.app.user.controller.dto.UserSignRequest.SignupRequest
 import com.example.toyauth.app.user.controller.dto.UserSignResponse.SignupResponse;
 import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.domain.UserAttachmentFile;
+import com.example.toyauth.app.user.fcm.domain.FcmToken;
+import com.example.toyauth.app.user.fcm.repository.FcmTokenRepository;
 import com.example.toyauth.app.user.repository.UserAttachmentFileRepository;
 import com.example.toyauth.app.user.repository.UserRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,6 +49,7 @@ public class UserService {
     private final EmailVerificationService emailVerificationService;
     private final AttachmentFileRepository attachmentFileRepository;
     private final UserAttachmentFileRepository userAttachmentFileRepository;
+    private final FcmTokenRepository fcmTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public Long createUser(UserCreateDto userCreateDto) {
@@ -156,6 +162,38 @@ public class UserService {
     public List<UserExternalDto> getUsersForExternal(List<Long> userIds) {
         return userRepository.findAllByIdInAndActivated(userIds, true).stream()
             .map(this::toUserExternalDto)
+            .toList();
+    }
+
+    /**
+     * 외부 호출용 — 단일 사용자의 FCM 토큰 목록 조회.
+     *
+     * <p>발송 측이 토큰만 필요할 때 사용한다 (사용자 메타 정보가 필요하지 않은 경우).
+     * 카프카 카피본 미스/장애 시 폴백용으로도 사용한다.</p>
+     */
+    @Transactional(readOnly = true)
+    public List<String> getFcmTokensForExternal(Long userId) {
+        return fcmTokenRepository.findAllByUserId(userId).stream()
+            .map(FcmToken::getToken)
+            .toList();
+    }
+
+    /**
+     * 외부 호출용 — 다건 사용자의 FCM 토큰 목록 조회.
+     *
+     * <p>한 쿼리로 모아온 뒤 userId 별로 그룹핑해 반환한다. 입력 userIds 중 토큰이 하나도 없는 사용자는
+     * 응답에서 제외된다 (호출자 측에서 키 부재를 "빈 토큰" 으로 해석).</p>
+     */
+    @Transactional(readOnly = true)
+    public List<UserFcmTokensExternalDto> getFcmTokensForExternal(List<Long> userIds) {
+        Map<Long, List<String>> tokensByUserId = fcmTokenRepository.findAllByUserIdIn(userIds).stream()
+            .collect(Collectors.groupingBy(
+                FcmToken::getUserId,
+                Collectors.mapping(FcmToken::getToken, Collectors.toList())
+            ));
+
+        return tokensByUserId.entrySet().stream()
+            .map(entry -> new UserFcmTokensExternalDto(entry.getKey(), entry.getValue()))
             .toList();
     }
 
