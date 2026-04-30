@@ -1,5 +1,6 @@
 package com.example.toyauth.app.notification.service;
 
+import com.example.toyauth.app.external.controller.dto.NotificationSettingsExternalDto;
 import com.example.toyauth.app.notification.controller.dto.NotificationSettingRequest;
 import com.example.toyauth.app.notification.controller.dto.NotificationSettingResponse;
 import com.example.toyauth.app.notification.domain.NotificationCategory;
@@ -8,6 +9,8 @@ import com.example.toyauth.app.notification.domain.UserNotificationSetting;
 import com.example.toyauth.app.notification.event.NotificationSettingChangedEvent;
 import com.example.toyauth.app.notification.repository.UserNotificationSettingRepository;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -40,6 +43,40 @@ public class UserNotificationSettingService {
     public NotificationSettingResponse.ListResponse getSettings(Long userId) {
         List<UserNotificationSetting> settings = settingRepository.findAllByUserId(userId);
         return NotificationSettingResponse.ListResponse.of(userId, settings);
+    }
+
+    /**
+     * 외부(chat-service 등) 시스템용 알림 설정 조회.
+     *
+     * <p>chat-service 카피본의 TTL 만료 / 미스 시 폴백 호출. 평소엔 Kafka compacted topic 으로
+     * 카피본을 유지하므로 이 REST 는 부트스트랩/리커버리 용도. 응답에 없는 조합은 default ON 정책.
+     */
+    @Transactional(readOnly = true)
+    public NotificationSettingsExternalDto getSettingsForExternal(Long userId) {
+        List<UserNotificationSetting> settings = settingRepository.findAllByUserId(userId);
+        return NotificationSettingsExternalDto.of(userId, settings);
+    }
+
+    /**
+     * 외부 시스템용 다건 알림 설정 조회.
+     *
+     * <p>FCM 토큰 다건 조회와 달리 OFF row 가 없는 사용자도 응답에 포함한다 (settings: []).
+     * "응답 누락" 과 "모두 ON" 을 호출자가 구분할 수 있어야 캐시-사이드 채우기에서 stale ON 이 안 남는다.
+     */
+    @Transactional(readOnly = true)
+    public List<NotificationSettingsExternalDto> getSettingsForExternal(List<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<UserNotificationSetting>> grouped = settingRepository
+            .findAllByUserIdIn(userIds).stream()
+            .collect(Collectors.groupingBy(UserNotificationSetting::getUserId));
+
+        return userIds.stream()
+            .distinct()
+            .map(uid -> NotificationSettingsExternalDto.of(
+                uid, grouped.getOrDefault(uid, List.of())))
+            .toList();
     }
 
     /**

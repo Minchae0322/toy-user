@@ -23,4 +23,9 @@ public interface UserNotificationSettingRepository extends
      * 사용자 전체 설정 조회 — GET /notification-settings 응답 구성에 사용.
      */
     List<UserNotificationSetting> findAllByUserId(Long userId);
+
+    /**
+     * 다수 사용자 설정 일괄 조회 — 외부 다건 폴백 응답 구성에 사용.
+     */
+    List<UserNotificationSetting> findAllByUserIdIn(List<Long> userIds);
 }

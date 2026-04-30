@@ -265,6 +265,8 @@ unique `(user_id, device_id)`, unique `(token)`, idx `(user_id)`.
 | `GET` | `/external/users/{userId}/followings` | `List<Long>` | 팔로잉 ID 목록 |
 | `GET` | `/external/users/{userId}/fcm-tokens` | `List<String>` | 토큰만 단건 — 발송 시 빠른 조회/폴백 |
 | `GET` | `/external/users/fcm-tokens?userIds=1,2,3` | `List<UserFcmTokensExternalDto>` (`{userId, tokens}`) | 토큰만 다건. 토큰 0개 사용자는 응답에서 제외 |
+| `GET` | `/external/users/{userId}/notification-settings` | `NotificationSettingsExternalDto` | 사용자 알림 설정 카피본 폴백 (TTL 만료/미스 시) |
+| `POST` | `/external/users/notification-settings/batch` | body: `{userIds:[...]}` (max 1000) → `List<NotificationSettingsExternalDto>` | 다건 알림 설정 조회. OFF 가 없는 사용자도 `settings:[]` 로 포함. URL 길이/IN 절 한계 회피용 POST |
 
 > **책임 분리 정책**: 사용자 메타(`UserExternalDto`) 와 발송용 토큰은 도메인이 다르므로 응답을 섞지 않는다.
 > 발송 측은 거의 항상 토큰만 필요하고, 사용자 메타가 필요한 알림 페이로드는 이미 Kafka `KafkaNotificationDto.actor` 에 포함되어 있다.
@@ -272,8 +274,10 @@ unique `(user_id, device_id)`, unique `(token)`, idx `(user_id)`.
 #### chat-service 측 사용 패턴
 
 1. **평소** — Kafka 카피본만 사용. 외부 호출 0회.
-2. **카피본 미스 시 (replay 진행 중, 신규 사용자 등)** — `/external/users/{userId}/fcm-tokens` 단건 폴백 후 자기 카피본 채움.
-3. **운영 디버깅** — `/external/users/fcm-tokens?userIds=...` 다건으로 즉시 확인.
+2. **FCM 토큰 카피본 미스 시 (replay 진행 중, 신규 사용자 등)** — `/external/users/{userId}/fcm-tokens` 단건 폴백 후 자기 카피본 채움.
+3. **알림 설정 카피본 TTL 만료 / 미스 시 (단건)** — `/external/users/{userId}/notification-settings` 단건 폴백 후 자기 캐시 갱신.
+4. **알림 설정 카피본 TTL batch refresh (다건)** — `POST /external/users/notification-settings/batch` 로 1000건 단위 chunk. 응답에 모든 요청 userId 가 포함되므로 (settings 비어있을 수 있음) "응답 누락 = 호출 실패", "settings:[] = 모두 ON" 으로 명확 구분.
+5. **운영 디버깅** — `/external/users/fcm-tokens?userIds=...` 다건으로 즉시 확인.
 
 ---
 
