@@ -118,56 +118,60 @@ unique `(user_id, device_id)`, unique `(token)`, idx `(user_id)`.
 
 ### 1. `user.notifications` — 알림 이벤트 (일반 토픽)
 
-- **producer**: user-region (`UserNotificationKafkaPublisher`)
-- **consumer**: chat-service
-- **key**: `recipientUserId` (String) — 같은 수신자 이벤트는 같은 파티션 → 순서 보장
+> **단일 토픽 정책** — 팔로우/댓글/좋아요/멘션/채팅 등 **모든 알림 도메인이 이 한 토픽을 공유**한다.
+> 도메인별 토픽 분리(`user.follow-notifications` 같은 것)는 두지 않으며, 분기는 페이로드의 `eventType` 으로 한다.
+> 이유: (1) 수신자별 순서가 토픽 단위로 묶여야 같은 사용자에게 도착하는 알림 순서가 깨지지 않음, (2) chat-service 의 컨슈머/dedup/카피본 로직을 도메인마다 복제할 필요 없음, (3) 새 알림 도메인 추가 시 토픽 신설/배포 절차가 불필요.
+
+- **producer**: user-region (`UserNotificationKafkaPublisher`), content-service (`KafkaNotificationProducer`)
+- **consumer**: chat-service (`UserNotificationConsumer`)
+- **key**: `userId` (String) — 같은 수신자 이벤트는 같은 파티션 → 순서 보장
 - **value**: JSON (아래 페이로드)
 - **partitions**: 3
 - **retention**: 7일
 
 #### 페이로드 (`KafkaNotificationDto`)
 
+페이로드 스키마는 chat-service / content-service 와 **필드명/타입까지 동일**. 세 서비스 중 한쪽만 바뀌면 깨짐.
+
 ```json
 {
-  "eventId": "uuid-v4",
-  "occurredAt": "2026-04-29T10:23:45.123",
-  "schemaVersion": 1,
-  "eventType": "FOLLOW_CREATED",
-  "category": "FOLLOW",
-  "channel": "PUSH",
-  "recipientUserId": 123,
-  "actor": {
-    "userId": 456,
-    "nickname": "minchae",
-    "profileImageUrl": "https://..."
-  },
-  "target": {
-    "type": "USER",
-    "id": 123
-  },
-  "metadata": {}
+  "userId": 123,
+  "type": "FOLLOW",
+  "title": "새 팔로우",
+  "content": "민채님이 회원님을 팔로우했습니다.",
+  "referenceId": "456",
+  "referenceType": "USER",
+  "actionUrl": "/user/456/feeds",
+  "channels": ["IN_APP"],
+  "actorId": 456,
+  "actorNickname": "민채",
+  "actorProfileImageUrl": null
 }
 ```
 
 | 필드 | 설명 |
 |---|---|
-| `eventId` | 멱등키 — chat-service 가 중복 발송 방지용 dedup key 로 사용 |
-| `eventType` | 라우팅 키 (예: `FOLLOW_CREATED`, `COMMENT_CREATED`) |
-| `category` | 알림 카테고리 — chat-service 가 사용자 설정 매칭에 사용 |
-| `channel` | PUSH/EMAIL/IN_APP. 채널별 설정 OFF 검사에 사용 |
-| `actor` | 행위자. 시스템 알림은 null |
-| `target` | 대상 객체 (`USER`/`POST`/`COMMENT`/`CHAT_ROOM` 등). 없으면 null |
-| `metadata` | 이벤트별 자유 형식 (`previewText`, `commentId` 등) |
+| `userId` | 알림 수신자 — Kafka 메시지 key 와 동일 |
+| `type` | `NotificationType` enum (FEED_COMMENT, FOLLOW, BATTLE_INVITE, ...). chat-service 가 라우팅 / 사용자 설정 매칭에 사용 |
+| `title` / `content` | **producer 가 미리 조립한 푸시 본문**. 다국어/문구 변경은 producer 만 재배포 |
+| `referenceId` / `referenceType` | 알림이 가리키는 대상 객체. `referenceType` ∈ FEED / BATTLE / BATTLE_ITEM / CHAT_ROOM / USER / SYSTEM |
+| `actionUrl` | 클릭 시 이동 경로 (예: `/user/456/feeds`, `/feed/123`) |
+| `channels` | `IN_APP / WEBSOCKET / PUSH` 중 일부. consumer 가 채널별 발송 분기 |
+| `actor*` | 행위자 정보. 시스템 알림은 null |
 
-#### eventType 카탈로그 (확장 가능)
+#### type 카탈로그 — `NotificationType` enum
 
-| eventType | category | actor | target | metadata 예 |
+| type | title | 발행 서비스 | referenceType | 기본 채널 |
 |---|---|---|---|---|
-| `FOLLOW_CREATED` | FOLLOW | 팔로우 한 사람 | USER (=수신자 자기) | — |
-| `COMMENT_CREATED` | COMMENT | 댓글 작성자 | POST | `commentId`, `previewText` |
-| `LIKE_CREATED` | LIKE | 좋아요 누른 사람 | POST or COMMENT | — |
-| `MENTION_CREATED` | MENTION | 멘션한 사람 | POST or COMMENT | `previewText` |
-| `CHAT_MESSAGE_RECEIVED` | CHAT | 메시지 보낸 사람 | CHAT_ROOM | `previewText` |
+| `FEED_COMMENT` | 새 댓글 | content-service | FEED | IN_APP, PUSH |
+| `BATTLE_ITEM_COMMENT` | 새 댓글 | content-service | BATTLE_ITEM | IN_APP, PUSH |
+| `FEED_LIKE` | 좋아요 | content-service | FEED | IN_APP |
+| `BATTLE_ITEM_LIKE` | 좋아요 | content-service | BATTLE_ITEM | IN_APP |
+| `FOLLOW` | 새 팔로우 | **user-region** | USER | IN_APP |
+| `CHAT` | 새 메시지 | chat-service (자가 발행) | CHAT_ROOM | IN_APP, PUSH |
+| `BATTLE_INVITE` | 배틀 초대 | content-service | BATTLE | IN_APP, PUSH |
+| `BATTLE_RESULT` | 배틀 결과 | content-service | BATTLE | IN_APP, PUSH |
+| `SYSTEM` | 시스템 알림 | (any) | SYSTEM | IN_APP |
 
 ### 2. `user.notification-settings` — 알림 설정 동기화 (compacted topic)
 
@@ -293,12 +297,12 @@ toggleFollow (UserService)
               ↓
   UserNotificationKafkaPublisher  @TransactionalEventListener(AFTER_COMMIT)
               ↓
-  KafkaTemplate.send("user.notifications", recipientUserId, payload)
+  KafkaTemplate.send("user.notifications", userId, payload)
               ↓
         chat-service consumer
-              ├─ 자기 카피본에서 (recipientUserId, category, channel) 조회
-              ├─ enabled=false → 차단
-              └─ 발송
+              ├─ payload.channels 별로 발송 분기 (IN_APP / WEBSOCKET / PUSH)
+              ├─ payload.title / content / actionUrl 그대로 사용 (producer 가 조립함)
+              └─ 사용자 알림 OFF 면 차단
 ```
 
 ### 알림 설정 변경
@@ -340,38 +344,72 @@ chat-service consumer → 로컬 토큰 카피본 upsert (active=true) 또는 �
 
 ## 새 알림 유형 추가하는 법 (개발자 가이드)
 
-예: 댓글 알림 추가.
+> **왜 `UserNotificationEvent` 와 `KafkaNotificationDto` 를 분리해 두나** (이중 DTO 설계 의도)
+> - **AFTER_COMMIT 보장만 필요하다면** `eventPublisher.publishEvent(KafkaNotificationDto)` 한 단계로도 충분 — content-service 처럼 빌더 직호출 패턴.
+> - 그럼에도 user-region 은 도메인 이벤트(`FollowCreatedNotificationEvent` 등) 를 사이에 두는 이유:
+>   - **매핑 캡슐화**: `Follow` → 페이로드 변환 로직이 도메인 이벤트 클래스 안에 갇힌다. `Follow` 필드 변경의 영향 범위가 서비스 코드까지 번지지 않는다.
+>   - **서비스 코드 비대화 방지**: 알림 타입이 늘수록 서비스에서 빌더 호출이 길어지는 걸 막는다.
+>   - **추가 listener 여지**: 같은 도메인 이벤트에 메트릭/감사 로그/외부 webhook 등 별도 `@EventListener` 를 붙일 수 있다 (Kafka publisher 와 독립).
+> - 알림 타입이 1~2개로 끝나는 도메인이라면 굳이 도메인 이벤트 클래스를 두지 않고 DTO 직발행도 OK.
 
-1. **`NotificationCategory`** 에 enum 추가 (이미 정의되어 있으면 skip)
-2. **`UserNotificationEvent` 구현체** 작성
+예: 멘션 알림 추가.
+
+1. **`NotificationType`** 에 enum 값 추가 — title 과 content 템플릿까지 함께 정의.
+   chat-service / content-service 의 enum 도 같은 값을 가져야 한다.
    ```java
-   public class CommentCreatedNotificationEvent extends UserNotificationEvent {
-       @Override public Long recipientUserId() { return postOwnerId; }
-       @Override public String toEventType() { return "COMMENT_CREATED"; }
-       @Override public NotificationCategory category() { return NotificationCategory.COMMENT; }
-       @Override public NotificationActor actor() { return new NotificationActor(...); }
-       @Override public NotificationTarget target() { return new NotificationTarget("POST", postId); }
-       @Override public Map<String, Object> metadata() {
-           return Map.of("commentId", commentId, "previewText", preview);
+   MENTION("새 멘션", "%s님이 회원님을 멘션했습니다.")
+   ```
+2. **`UserNotificationEvent` 구현체** 작성 — 생성자는 `private` 으로 막고 정적 팩토리 `from(...)` 만 노출.
+   엔티티 → 이벤트 매핑을 호출자가 아닌 이벤트 클래스 안에 가둬서 도메인 필드 변경 영향 범위를 좁힌다 (`FollowCreatedNotificationEvent` 참고).
+   ```java
+   @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+   public class MentionCreatedNotificationEvent extends UserNotificationEvent {
+       private final Long mentionedUserId;
+       private final Long mentionerUserId;
+       private final String mentionerNickname;
+       private final String mentionerProfileImageUrl;
+       private final Long postId;
+
+       public static MentionCreatedNotificationEvent from(Mention mention, String mentionerProfileImageUrl) {
+           // ...
+       }
+
+       @Override
+       public KafkaNotificationDto toKafkaDto() {
+           NotificationType type = NotificationType.MENTION;
+           return KafkaNotificationDto.builder()
+               .userId(mentionedUserId)
+               .type(type)
+               .title(type.getTitle())
+               .content(type.formatContent(mentionerNickname))
+               .referenceId(String.valueOf(postId))
+               .referenceType(NotificationReferenceType.FEED)
+               .actionUrl("/feed/" + postId)
+               .channels(List.of(NotificationChannel.IN_APP, NotificationChannel.PUSH))
+               .actorId(mentionerUserId)
+               .actorNickname(mentionerNickname)
+               .actorProfileImageUrl(mentionerProfileImageUrl)
+               .build();
        }
    }
    ```
-3. **도메인 서비스에서 발행**
+3. **도메인 서비스에서 발행** — 정적 팩토리로만 호출 (생성자는 private).
    ```java
-   eventPublisher.publishEvent(new CommentCreatedNotificationEvent(...));
+   eventPublisher.publishEvent(MentionCreatedNotificationEvent.from(mention, profileUrl));
    ```
 
-→ DB 마이그레이션이나 publisher 수정 없이 새 알림 유형 추가 완료.
-chat-service 측에서도 `eventType` 분기만 추가하면 끝.
+→ user-region 측 publisher 코드 수정 없이 새 알림 유형 추가 완료.
+chat-service 는 `NotificationType` enum 만 동일하게 늘리면 자동으로 처리됨 (본문은 producer 가 이미 조립).
 
 ---
 
 ## 신뢰성/주의사항
 
 - **AFTER_COMMIT 이후 Kafka 실패** 시 메시지 유실 가능. 현재는 로그만 찍음 → 운영 단계에서 **Outbox 패턴** 도입 검토.
-- **idempotent producer + acks=all** 로 producer 측 중복/유실 방지. consumer 측 dedup 은 `eventId` 기반.
-- **순서 보장**: 알림 이벤트는 `recipientUserId` partitioning 으로 사용자별 순서 보장. 설정 동기화는 compacted 라 최종 상태만 의미가 있음.
-- **profileImageUrl 조회 비용**: follow 발행 시 actor 의 primary 프로필 URL 을 조회 (lazy-loading + 1쿼리). 알림 양 늘면 user 캐시 도입 고려.
+- **idempotent producer + acks=all** 로 producer 측 중복/유실 방지. 페이로드에는 별도 dedup key 가 없으므로 chat-service 가 같은 알림을 두 번 받을 위험은 (a) producer 재시도 (b) 컨슈머 재처리 양쪽에 노출. 필요해지면 `eventId` 필드 추가 + chat-service Redis SET dedup 도입.
+- **순서 보장**: 같은 `userId` 기준 partition 일관 → 사용자별 순서 보장.
+- **`actorProfileImageUrl` 정책**: FOLLOW 알림은 `null` 로 보낸다. 클라이언트가 알림 리스트에서 actor 아바타가 필요하면 `actorId` 로 user API 를 호출. 발행 시점 N+1 쿼리(첨부파일 조회)도 회피. 다른 알림 타입은 producer 가 이미 캐시된 값(actor 컨텍스트)이 있을 때만 채운다.
+- **multi-producer 호환성**: 같은 토픽에 user-region 과 content-service 가 동시에 producer. `NotificationType` / `NotificationChannel` / `NotificationReferenceType` 세 enum 값이 양쪽 코드와 일치해야 한다. 한쪽만 enum 값 추가/삭제 하면 컨슈머가 역직렬화 실패하므로 **enum 변경은 항상 chat-service 와 producer 양쪽을 동시에 PR**.
 
 ---
 
@@ -396,11 +434,10 @@ chat-service 측에서도 `eventType` 분기만 추가하면 끝.
 > 컨슈머만 붙인다. 토픽이 아직 없으면 user-region 부팅 시 `KafkaAdmin` 이 ensure 하므로 빈 구독
 > 상태로 잠시 대기하면 됨.
 
-- [ ] `KafkaNotificationDto` 정의 — 위 페이로드 필드와 호환 (필드명 일치, `USE_TYPE_INFO_HEADERS=false` 라 클래스 풀패스 무관)
-- [ ] `user.notification-settings` consumer 추가 — 컨슈머 그룹 분리, 자기 DB/캐시 upsert
-- [ ] eventType 라우팅 분기 (FOLLOW_CREATED → 푸시 메시지 본문 생성)
-- [ ] `eventId` 기반 dedup (Redis SET 등으로 짧은 TTL)
-- [ ] 발송 직전 카피본에서 `(recipientUserId, category, channel)` 조회 → enabled=false 면 skip
-- [ ] `user.fcm-tokens` consumer 추가 — 자기 측 토큰 카피본에 `(userId, deviceId)` 단위 upsert. `active=false` 메시지 받으면 해당 키 제거 (또는 비활성)
-- [ ] FCM 발송 시 `(recipientUserId)` 의 `active=true` 토큰들을 모아 `MulticastMessage` 로 일괄 발송
-- [ ] 카피본 미스 시 `/external/users/{userId}/fcm-tokens` 단건 폴백 호출 후 캐시 보충 (재기동 직후 등)
+- [x] `KafkaNotificationDto` 정의 — content-service / user-region 과 동일 필드 (✅ 현재 일치)
+- [x] `user.notifications` consumer (`UserNotificationConsumer`) — channel 별 발송 분기
+- [ ] `NotificationType` enum 추가 시 user-region / content-service / chat-service 세 곳 동시 배포
+- [ ] `NotificationChannel` 변경 시 user-region 의 `tb_user_notification_setting.channel` 마이그레이션 동시 처리
+- [ ] (선택) `user.notification-settings` consumer 추가 — 사용자별 OFF 캐시. 현재는 chat-service 가 Redis 기반 단순 룸 토글만 사용
+- [ ] (선택) `user.fcm-tokens` consumer 추가 — 자기 측 토큰 카피본에 `(userId, deviceId)` 단위 upsert
+- [ ] (선택) `eventId` 필드 도입 + Redis SET dedup — 현재 페이로드엔 없음. 멀티 발송 위험이 보이면 추가

@@ -1,12 +1,10 @@
 package com.example.toyauth.app.notification.domain;
 
 /**
- * 알림 발송 채널.
- *
- * <p>현재 활성 채널은 PUSH 1개. EMAIL/IN_APP 은 사전 정의해두고 추후 활성화.
+ * 알림 발송 채널 — chat-service 의 동명 enum 과 값 이름이 일치해야 한다.
  */
 public enum NotificationChannel {
-    PUSH,
-    EMAIL,
-    IN_APP
+    IN_APP,
+    WEBSOCKET,
+    PUSH
 }

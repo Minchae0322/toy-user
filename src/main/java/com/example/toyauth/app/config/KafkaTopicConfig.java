@@ -4,6 +4,7 @@ import java.time.Duration;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
@@ -20,6 +21,7 @@ import org.springframework.kafka.config.TopicBuilder;
  * IaC(Terraform) 로 직접 alter 해야 한다.
  */
 @Configuration
+@ConditionalOnProperty(prefix = "app.kafka", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class KafkaTopicConfig {
 
     @Value("${app.kafka.notification.events-topic}")

@@ -251,25 +251,7 @@ public class UserService {
      * {@code user.notifications} 토픽으로 송출한다.
      */
     private void publishFollowCreatedEvent(Follow follow) {
-        String followerProfileImageUrl = resolvePrimaryProfileImageUrl(follow.getFollower());
-        eventPublisher.publishEvent(
-            FollowCreatedNotificationEvent.from(follow, followerProfileImageUrl)
-        );
-    }
-
-    /**
-     * 사용자의 대표 프로필 이미지 URL 조회 — 없으면 null.
-     */
-    private String resolvePrimaryProfileImageUrl(User user) {
-        return Optional.ofNullable(user.getUserProfiles())
-            .filter(files -> !files.isEmpty())
-            .flatMap(files -> files.stream()
-                .filter(file -> Boolean.TRUE.equals(file.getIsPrimary()))
-                .findFirst())
-            .map(UserAttachmentFile::getAttachFileId)
-            .flatMap(attachmentFileRepository::findById)
-            .map(file -> file.getFileUrl())
-            .orElse(null);
+        eventPublisher.publishEvent(FollowCreatedNotificationEvent.from(follow));
     }
 
     @Transactional(readOnly = true)

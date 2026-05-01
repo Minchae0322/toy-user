@@ -17,7 +17,7 @@ public abstract class NotificationSettingRequest {
         @NotNull
         NotificationCategory category,
 
-        @Schema(description = "알림 채널", example = "PUSH")
+        @Schema(description = "알림 채널", example = "IN_APP")
         @NotNull
         NotificationChannel channel,
 

@@ -67,7 +67,7 @@ public class UserNotificationSetting extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
-    @Comment("알림 발송 채널 (PUSH/EMAIL/IN_APP)")
+    @Comment("알림 발송 채널 (IN_APP/WEBSOCKET/PUSH)")
     private NotificationChannel channel;
 
     @Column(nullable = false)

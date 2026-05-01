@@ -10,29 +10,19 @@ server:
 app:
   internal:
     api-key: ${INTERNAL_API_KEY}
-  kafka:
-    # 토픽 spec 은 KafkaTopicConfig 에서 NewTopic Bean 으로 관리.
-    # 로컬/개발은 단일 브로커이므로 1, 운영은 3 권장.
-    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
-    notification:
-      events-topic: ${KAFKA_NOTIFICATION_EVENTS_TOPIC:user.notifications}
-      settings-topic: ${KAFKA_NOTIFICATION_SETTINGS_TOPIC:user.notification-settings}
-      fcm-tokens-topic: ${KAFKA_NOTIFICATION_FCM_TOKENS_TOPIC:user.fcm-tokens}
+
+# Kafka 설정은 환경별로 다르므로 application-{profile}.yml 에서 정의한다.
+# - local: app.kafka.enabled=false (브로커 없음, 자동 구성도 제외)
+# - dev  : app.kafka.enabled=true  + bootstrap/topic/replication
 
 spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    producer:
-      acks: ${KAFKA_PRODUCER_ACKS:all}
-      retries: ${KAFKA_PRODUCER_RETRIES:3}
-      properties:
-        enable.idempotence: ${KAFKA_PRODUCER_IDEMPOTENCE:true}
-        max.in.flight.requests.per.connection: 5
-        delivery.timeout.ms: 120000
-        request.timeout.ms: 30000
+  # 콘솔 ANSI 컬러 강제 ON. 일부 IDE/터미널에서 자동 감지 실패해 색이 빠지는 것 방지.
+  output:
+    ansi:
+      enabled: ALWAYS
 
   mail:
     host: ${MAIL_HOST}
@@ -66,7 +56,7 @@ springdoc:
 
 logging:
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr([%thread]){faint} %clr(%-5level) %clr(%logger{36}){cyan} %clr(-){faint} %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
   file:
     name: /app/logs/application.log

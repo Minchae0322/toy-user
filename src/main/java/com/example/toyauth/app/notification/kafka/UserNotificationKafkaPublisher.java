@@ -5,6 +5,7 @@ import com.example.toyauth.app.notification.kafka.dto.KafkaNotificationDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -18,11 +19,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * 본 publisher 가 AFTER_COMMIT 단계에서 받아 Kafka 로 송출한다.
  *
  * <p><b>필터링 정책:</b> user-region 은 발행 시 사용자 알림 설정을 보지 않는다.
- * chat-service 가 자기 카피본(설정 동기화 토픽으로 받은) 으로 OFF 여부를 판단하여 차단한다.
+ * chat-service 가 자기 카피본/캐시로 OFF 여부를 판단하여 차단한다.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@ConditionalOnProperty(prefix = "app.kafka", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class UserNotificationKafkaPublisher {
 
     private final KafkaTemplate<String, Object> notificationKafkaTemplate;
@@ -33,41 +35,24 @@ public class UserNotificationKafkaPublisher {
     /**
      * 도메인 알림 이벤트를 Kafka 페이로드로 변환하여 발행.
      *
-     * <p>key = recipientUserId — 같은 수신자의 이벤트는 같은 파티션으로 가서 순서 보장 (예: 팔로우 → 빠른 언팔).
+     * <p>key = userId — 같은 수신자의 이벤트는 같은 파티션으로 가서 순서 보장.
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNotification(UserNotificationEvent event) {
-        KafkaNotificationDto payload = toPayload(event);
-        String key = String.valueOf(event.recipientUserId());
+        KafkaNotificationDto payload = event.toKafkaDto();
+
+        String key = String.valueOf(payload.getUserId());
 
         notificationKafkaTemplate.send(eventsTopic, key, payload)
             .whenComplete((result, ex) -> {
                 if (ex != null) {
-                    log.error("알림 이벤트 발행 실패 - eventType: {}, recipient: {}, eventId: {}",
-                        event.toEventType(), event.recipientUserId(), event.eventId, ex);
+                    log.error("알림 이벤트 발행 실패 - type: {}, userId: {}",
+                        payload.getType(), payload.getUserId(), ex);
                 } else {
-                    log.debug("알림 이벤트 발행 - eventType: {}, recipient: {}, offset: {}",
-                        event.toEventType(), event.recipientUserId(),
+                    log.debug("알림 이벤트 발행 - type: {}, userId: {}, offset: {}",
+                        payload.getType(), payload.getUserId(),
                         result.getRecordMetadata().offset());
                 }
             });
-    }
-
-    /**
-     * 도메인 이벤트 → Kafka 페이로드 매핑.
-     */
-    private KafkaNotificationDto toPayload(UserNotificationEvent event) {
-        return new KafkaNotificationDto(
-            event.eventId,
-            event.occurredAt,
-            event.schemaVersion,
-            event.toEventType(),
-            event.category(),
-            event.channel(),
-            event.recipientUserId(),
-            event.actor(),
-            event.target(),
-            event.metadata()
-        );
     }
 }
