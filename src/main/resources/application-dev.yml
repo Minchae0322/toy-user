@@ -27,6 +27,17 @@ management:
       enabled: false
 
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      acks: ${KAFKA_PRODUCER_ACKS:all}
+      retries: ${KAFKA_PRODUCER_RETRIES:3}
+      properties:
+        enable.idempotence: ${KAFKA_PRODUCER_IDEMPOTENCE:true}
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 120000
+        request.timeout.ms: 30000
+
   data:
     redis:
       host: ${REDIS_HOST}
@@ -145,6 +156,15 @@ jwt:
 app:
   internal:
     api-key: ${INTERNAL_API_KEY}
+  kafka:
+    enabled: true
+    # 토픽 spec 은 KafkaTopicConfig 에서 NewTopic Bean 으로 관리.
+    # dev 는 단일 브로커라 1, 운영은 3 권장.
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
+    notification:
+      events-topic: ${KAFKA_NOTIFICATION_EVENTS_TOPIC:user.notifications}
+      settings-topic: ${KAFKA_NOTIFICATION_SETTINGS_TOPIC:user.notification-settings}
+      fcm-tokens-topic: ${KAFKA_NOTIFICATION_FCM_TOKENS_TOPIC:user.fcm-tokens}
   oauth2:
     frontend-callback-url: ${FRONTEND_CALLBACK_URL}
 

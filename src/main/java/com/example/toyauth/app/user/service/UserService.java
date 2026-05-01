@@ -3,12 +3,14 @@ package com.example.toyauth.app.user.service;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
+import com.example.toyauth.app.external.controller.dto.UserFcmTokensExternalDto;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileRequest;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileRequest.AttachmentInfo;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileResponse;
 import com.example.toyauth.app.file.repository.AttachmentFileRepository;
 import com.example.toyauth.app.follow.domain.Follow;
 import com.example.toyauth.app.follow.repository.FollowRepository;
+import com.example.toyauth.app.notification.event.FollowCreatedNotificationEvent;
 import com.example.toyauth.app.user.controller.dto.EncodableDto;
 import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowerSearch;
 import com.example.toyauth.app.user.controller.dto.FollowCondition.FollowingSearch;
@@ -22,11 +24,16 @@ import com.example.toyauth.app.user.controller.dto.UserSignRequest.SignupRequest
 import com.example.toyauth.app.user.controller.dto.UserSignResponse.SignupResponse;
 import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.domain.UserAttachmentFile;
+import com.example.toyauth.app.user.fcm.domain.FcmToken;
+import com.example.toyauth.app.user.fcm.repository.FcmTokenRepository;
 import com.example.toyauth.app.user.repository.UserAttachmentFileRepository;
 import com.example.toyauth.app.user.repository.UserRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +49,8 @@ public class UserService {
     private final EmailVerificationService emailVerificationService;
     private final AttachmentFileRepository attachmentFileRepository;
     private final UserAttachmentFileRepository userAttachmentFileRepository;
+    private final FcmTokenRepository fcmTokenRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public Long createUser(UserCreateDto userCreateDto) {
         User user = userCreateDto.toEntity();
@@ -156,6 +165,38 @@ public class UserService {
             .toList();
     }
 
+    /**
+     * 외부 호출용 — 단일 사용자의 FCM 토큰 목록 조회.
+     *
+     * <p>발송 측이 토큰만 필요할 때 사용한다 (사용자 메타 정보가 필요하지 않은 경우).
+     * 카프카 카피본 미스/장애 시 폴백용으로도 사용한다.</p>
+     */
+    @Transactional(readOnly = true)
+    public List<String> getFcmTokensForExternal(Long userId) {
+        return fcmTokenRepository.findAllByUserId(userId).stream()
+            .map(FcmToken::getToken)
+            .toList();
+    }
+
+    /**
+     * 외부 호출용 — 다건 사용자의 FCM 토큰 목록 조회.
+     *
+     * <p>한 쿼리로 모아온 뒤 userId 별로 그룹핑해 반환한다. 입력 userIds 중 토큰이 하나도 없는 사용자는
+     * 응답에서 제외된다 (호출자 측에서 키 부재를 "빈 토큰" 으로 해석).</p>
+     */
+    @Transactional(readOnly = true)
+    public List<UserFcmTokensExternalDto> getFcmTokensForExternal(List<Long> userIds) {
+        Map<Long, List<String>> tokensByUserId = fcmTokenRepository.findAllByUserIdIn(userIds).stream()
+            .collect(Collectors.groupingBy(
+                FcmToken::getUserId,
+                Collectors.mapping(FcmToken::getToken, Collectors.toList())
+            ));
+
+        return tokensByUserId.entrySet().stream()
+            .map(entry -> new UserFcmTokensExternalDto(entry.getKey(), entry.getValue()))
+            .toList();
+    }
+
     private UserExternalDto toUserExternalDto(User user) {
         AttachmentFileResponse profileFileDto = Optional.ofNullable(user.getUserProfiles())
             .filter(files -> !files.isEmpty())
@@ -188,14 +229,29 @@ public class UserService {
         boolean isFollowing = followRepository.existsByFollowerIdAndFollowingId(followerId, followingId);
 
         if (isFollowing) {
+            // 언팔로우 — 알림 이벤트 없음
             followRepository.deleteByFollowerIdAndFollowingId(followerId, followingId);
         } else {
-            followRepository.save(createFollow(followerId, followingId));
+            // 신규 팔로우 — 저장 후 알림 이벤트 발행 (AFTER_COMMIT 단계에서 Kafka 송출)
+            Follow follow = createFollow(followerId, followingId);
+            followRepository.save(follow);
+            publishFollowCreatedEvent(follow);
         }
 
         return UserResponse.FollowToggle.builder()
             .isFollowing(!isFollowing)
             .build();
+    }
+
+    /**
+     * 신규 팔로우 발생 시 알림 도메인 이벤트 발행.
+     *
+     * <p>Spring {@link ApplicationEventPublisher} 로 발행하면
+     * {@code UserNotificationKafkaPublisher} 가 AFTER_COMMIT 단계에서 받아
+     * {@code user.notifications} 토픽으로 송출한다.
+     */
+    private void publishFollowCreatedEvent(Follow follow) {
+        eventPublisher.publishEvent(FollowCreatedNotificationEvent.from(follow));
     }
 
     @Transactional(readOnly = true)
