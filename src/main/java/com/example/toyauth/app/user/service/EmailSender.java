@@ -2,12 +2,18 @@ package com.example.toyauth.app.user.service;
 
 import com.example.toyauth.app.email.domain.EmailSendType;
 import com.example.toyauth.app.email.service.EmailSendHistoryService;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import java.io.UnsupportedEncodingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
 import org.springframework.retry.annotation.Retryable;
@@ -20,9 +26,14 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class EmailSender {
 
+    private static final String FROM_DISPLAY_NAME = "요거뜨(Yogurtte)";
+
     private final JavaMailSender mailSender;
     private final RedisTemplate<String, String> redisTemplate;
     private final EmailSendHistoryService emailSendHistoryService;
+
+    @Value("${spring.mail.username}")
+    private String mailUsername;
 
     /**
      * 인증 코드 메일 비동기 발송
@@ -41,10 +52,18 @@ public class EmailSender {
         backoff = @Backoff(delay = 1000, multiplier = 2)
     )
     public void sendVerificationCodeAsync(String email, String code, Long historyId, EmailSendType type) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(email);
-        message.setSubject(subjectOf(type));
-        message.setText(bodyOf(type, code));
+        MimeMessage message = mailSender.createMimeMessage();
+        try {
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(new InternetAddress(mailUsername, FROM_DISPLAY_NAME, "UTF-8"));
+            helper.setTo(email);
+            helper.setSubject(subjectOf(type));
+            helper.setText(bodyOf(type, code), false);
+        } catch (MessagingException | UnsupportedEncodingException e) {
+            // MimeMessageHelper 의 라이브러리 예외를 Spring 의 MailException 계층으로 통일 →
+            // @Retryable / @Recover 가 동일하게 처리한다.
+            throw new MailSendException("메일 메시지 생성 실패", e);
+        }
         mailSender.send(message);
 
         // 발송 성공 → history SUCCESS 처리
