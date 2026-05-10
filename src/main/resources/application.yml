@@ -5,7 +5,10 @@ server:
     session:
       cookie:
         path: /
-        same-site: lax
+        # Apple Sign In 의 form_post 콜백은 cross-site POST 라 SameSite=Lax 면 JSESSIONID 가 안 따라온다.
+        # JSESSIONID 가 빠지면 Spring 이 저장한 OAuth2 인가 요청을 못 찾아 invalid_request / authorization_request_not_found 발생.
+        same-site: none
+        secure: true
 
 app:
   internal:
