@@ -8,6 +8,7 @@ import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
@@ -15,6 +16,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Transactional
 @Service
 @RequiredArgsConstructor
@@ -27,8 +29,14 @@ public class AppleOidcUserService implements OAuth2UserService<OidcUserRequest, 
     public OidcUser loadUser(OidcUserRequest userRequest) throws OAuth2AuthenticationException {
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
         if (!Provider.APPLE.getValue().equals(registrationId)) {
+            log.debug("OIDC 비-Apple 흐름 위임: registrationId={}", registrationId);
             return delegate.loadUser(userRequest);
         }
+
+        log.info("Apple OIDC 사용자 정보 추출 시작: sub={} aud={} exp={}",
+            userRequest.getIdToken().getSubject(),
+            userRequest.getIdToken().getAudience(),
+            userRequest.getIdToken().getExpiresAt());
 
         OAuth2UserProfile profile = OAuthAttributes.extract(
             registrationId,
@@ -37,8 +45,13 @@ public class AppleOidcUserService implements OAuth2UserService<OidcUserRequest, 
 
         User user = userRepository.findByProviderIdAndProviderAndActivated(
                 profile.getId(), Provider.ofProvider(profile.getProvider()), true)
-            .orElseGet(() -> userRepository.save(profile.toEntity()));
+            .orElseGet(() -> {
+                User saved = userRepository.save(profile.toEntity());
+                log.info("Apple 신규 사용자 생성: userId={} providerId={}", saved.getId(), profile.getId());
+                return saved;
+            });
 
+        log.info("Apple OIDC 로그인 처리 완료: userId={}", user.getId());
         return MyUserDetails.fromOidcUser(user, userRequest.getIdToken());
     }
 }
