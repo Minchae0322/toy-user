@@ -9,9 +9,6 @@ import com.example.toyauth.app.common.filter.JwtFilter;
 import com.example.toyauth.app.common.handler.LoginFailureHandler;
 import com.example.toyauth.app.common.handler.LoginSuccessHandler;
 import com.example.toyauth.app.common.handler.LogoutSuccessHandler;
-import jakarta.servlet.http.HttpServletRequest;
-import java.util.HashMap;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,10 +25,6 @@ import org.springframework.security.oauth2.client.endpoint.DefaultAuthorizationC
 import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequestEntityConverter;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
-import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
-import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -93,9 +86,6 @@ public class SecurityConfig {
             .oauth2Login(httpSecurityOAuth2LoginConfigurer -> httpSecurityOAuth2LoginConfigurer
                 .successHandler(loginSuccessHandler)
                 .failureHandler(loginFailureHandler)
-                .authorizationEndpoint(authorizationEndpointConfig -> authorizationEndpointConfig
-                    .authorizationRequestResolver(appleAwareAuthorizationRequestResolver(
-                        http.getSharedObject(ClientRegistrationRepository.class))))
                 .tokenEndpoint(tokenEndpointConfig -> tokenEndpointConfig
                     .accessTokenResponseClient(appleAwareTokenResponseClient()))
                 .userInfoEndpoint(userInfoEndpointConfig -> userInfoEndpointConfig
@@ -120,41 +110,6 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
-    }
-
-    /**
-     * Apple 인가 요청에만 response_mode=form_post 추가.
-     *
-     * Why: Apple은 redirect 응답을 POST form 으로 돌려준다. (다른 provider 는 GET)
-     */
-    private OAuth2AuthorizationRequestResolver appleAwareAuthorizationRequestResolver(
-        ClientRegistrationRepository repository) {
-        DefaultOAuth2AuthorizationRequestResolver defaultResolver =
-            new DefaultOAuth2AuthorizationRequestResolver(repository, "/oauth2/authorization");
-
-        return new OAuth2AuthorizationRequestResolver() {
-            @Override
-            public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
-                return customize(defaultResolver.resolve(request));
-            }
-
-            @Override
-            public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
-                return customize(defaultResolver.resolve(request, registrationId));
-            }
-
-            private OAuth2AuthorizationRequest customize(OAuth2AuthorizationRequest req) {
-                if (req == null) return null;
-                String regId = (String) req.getAttribute(OAuth2ParameterNames.REGISTRATION_ID);
-                if (!Provider.APPLE.getValue().equals(regId)) return req;
-
-                Map<String, Object> additional = new HashMap<>(req.getAdditionalParameters());
-                additional.put("response_mode", "form_post");
-                return OAuth2AuthorizationRequest.from(req)
-                    .additionalParameters(additional)
-                    .build();
-            }
-        };
     }
 
     /**
