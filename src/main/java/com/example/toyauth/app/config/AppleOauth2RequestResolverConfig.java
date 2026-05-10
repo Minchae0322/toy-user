@@ -4,6 +4,7 @@ import com.example.toyauth.app.common.enumuration.Provider;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -22,6 +23,7 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
  * ClientRegistrationRepository 를 가져오면 부팅 단계에 null 인 문제 때문이다. @Bean 메서드 인자로 받으면
  * Spring DI 가 보장한다.
  */
+@Slf4j
 @Configuration
 public class AppleOauth2RequestResolverConfig {
 
@@ -45,15 +47,24 @@ public class AppleOauth2RequestResolverConfig {
             }
 
             private OAuth2AuthorizationRequest customize(OAuth2AuthorizationRequest req) {
-                if (req == null) return null;
+                if (req == null) {
+                    log.warn("OAuth2 authorization request resolved to null (registrationId 매칭 실패 또는 잘못된 진입)");
+                    return null;
+                }
                 String regId = (String) req.getAttribute(OAuth2ParameterNames.REGISTRATION_ID);
+                log.info("OAuth2 인가요청 생성: provider={} state={} redirectUri={} authorizationUri={} additionalParams={}",
+                    regId, req.getState(), req.getRedirectUri(), req.getAuthorizationUri(), req.getAdditionalParameters());
+
                 if (!Provider.APPLE.getValue().equals(regId)) return req;
 
                 Map<String, Object> additional = new HashMap<>(req.getAdditionalParameters());
                 additional.put("response_mode", "form_post");
-                return OAuth2AuthorizationRequest.from(req)
+                OAuth2AuthorizationRequest customized = OAuth2AuthorizationRequest.from(req)
                     .additionalParameters(additional)
                     .build();
+                log.info("Apple 인가요청 커스터마이징 완료: state={} authorizationRequestUri={}",
+                    customized.getState(), customized.getAuthorizationRequestUri());
+                return customized;
             }
         };
     }
