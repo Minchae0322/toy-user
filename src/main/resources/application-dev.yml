@@ -85,6 +85,16 @@ spring:
             redirect-uri: ${GITHUB_REDIRECT_URI}
             scope: read:user, user:email
 
+          # Apple Service ID. client-secret 은 AppleClientSecretGenerator 가 런타임에 ES256 JWT 로 치환한다.
+          apple:
+            client-id: ${APPLE_CLIENT_ID}
+            client-secret: placeholder
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: ${APPLE_REDIRECT_URI}
+            scope: openid, email, name
+            client-name: Apple
+
         provider:
           naver:
             authorization-uri: https://nid.naver.com/oauth2.0/authorize
@@ -97,6 +107,13 @@ spring:
             token-uri: https://kauth.kakao.com/oauth/token
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
+
+          apple:
+            authorization-uri: https://appleid.apple.com/auth/authorize
+            token-uri: https://appleid.apple.com/auth/token
+            jwk-set-uri: https://appleid.apple.com/auth/keys
+            issuer-uri: https://appleid.apple.com
+            user-name-attribute: sub
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -167,6 +184,22 @@ app:
       fcm-tokens-topic: ${KAFKA_NOTIFICATION_FCM_TOKENS_TOPIC:user.fcm-tokens}
   oauth2:
     frontend-callback-url: ${FRONTEND_CALLBACK_URL}
+    apple:
+      team-id: ${APPLE_TEAM_ID}
+      key-id: ${APPLE_KEY_ID}
+      client-id: ${APPLE_CLIENT_ID}
+      private-key: ${APPLE_PRIVATE_KEY}
+      # 네이티브 로그인 엔드포인트가 허용할 audience.
+      # iOS Capacitor 플러그인 = Bundle ID, Android/웹 = Service ID
+      audiences:
+        - ${APPLE_BUNDLE_ID}
+        - ${APPLE_CLIENT_ID}
+    google:
+      # Google Cloud Console 의 OAuth 2.0 클라이언트 ID 들 (iOS / Android / Web 별도)
+      audiences:
+        - ${GOOGLE_IOS_CLIENT_ID}
+        - ${GOOGLE_ANDROID_CLIENT_ID}
+        - ${GOOGLE_WEB_CLIENT_ID}
 
 logging:
   level:

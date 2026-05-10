@@ -6,19 +6,23 @@ import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 import java.util.*;
 
 @Getter
 @Builder
-public class MyUserDetails implements UserDetails, OAuth2User {
+public class MyUserDetails implements UserDetails, OidcUser {
 
     private final Long userId;
     private final User user;
 
     @Builder.Default
     private final Map<String, Object> attributes = Collections.emptyMap();
+
+    private final OidcIdToken idToken;
 
     public static MyUserDetails fromOauth2User(User user, Map<String, Object> attributes) {
         return MyUserDetails.builder()
@@ -28,11 +32,30 @@ public class MyUserDetails implements UserDetails, OAuth2User {
             .build();
     }
 
+    public static MyUserDetails fromOidcUser(User user, OidcIdToken idToken) {
+        return MyUserDetails.builder()
+            .userId(user.getId())
+            .user(user)
+            .attributes(idToken.getClaims())
+            .idToken(idToken)
+            .build();
+    }
+
     public static MyUserDetails fromUser(User user) {
         return MyUserDetails.builder()
             .userId(user.getId())
             .user(user)
             .build();
+    }
+
+    @Override
+    public Map<String, Object> getClaims() {
+        return idToken != null ? idToken.getClaims() : attributes;
+    }
+
+    @Override
+    public OidcUserInfo getUserInfo() {
+        return null;
     }
 
     @Override

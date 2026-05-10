@@ -1,11 +1,17 @@
 package com.example.toyauth.app.config;
 
+import com.example.toyauth.app.auth.service.AppleClientSecretGenerator;
+import com.example.toyauth.app.auth.service.AppleOidcUserService;
 import com.example.toyauth.app.auth.service.OAuth2Service;
+import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.filter.ExternalAuthenticationFilter;
 import com.example.toyauth.app.common.filter.JwtFilter;
 import com.example.toyauth.app.common.handler.LoginFailureHandler;
 import com.example.toyauth.app.common.handler.LoginSuccessHandler;
 import com.example.toyauth.app.common.handler.LogoutSuccessHandler;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +24,20 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.endpoint.DefaultAuthorizationCodeTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequestEntityConverter;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -33,6 +50,8 @@ import static com.example.toyauth.app.common.constants.GlobalConstants.*;
 public class SecurityConfig {
 
     private final OAuth2Service oAuth2Service;
+    private final AppleOidcUserService appleOidcUserService;
+    private final AppleClientSecretGenerator appleClientSecretGenerator;
     private final JwtFilter jwtFilter;
 
     private final ExternalAuthenticationFilter externalAuthenticationFilter;
@@ -74,7 +93,14 @@ public class SecurityConfig {
             .oauth2Login(httpSecurityOAuth2LoginConfigurer -> httpSecurityOAuth2LoginConfigurer
                 .successHandler(loginSuccessHandler)
                 .failureHandler(loginFailureHandler)
-                .userInfoEndpoint(userInfoEndpointConfig -> userInfoEndpointConfig.userService(oAuth2Service))
+                .authorizationEndpoint(authorizationEndpointConfig -> authorizationEndpointConfig
+                    .authorizationRequestResolver(appleAwareAuthorizationRequestResolver(
+                        http.getSharedObject(ClientRegistrationRepository.class))))
+                .tokenEndpoint(tokenEndpointConfig -> tokenEndpointConfig
+                    .accessTokenResponseClient(appleAwareTokenResponseClient()))
+                .userInfoEndpoint(userInfoEndpointConfig -> userInfoEndpointConfig
+                    .oidcUserService(appleOidcUserService)
+                    .userService(oAuth2Service))
             )
             .logout(logout -> logout
                 .logoutUrl("/api/auth/logout")
@@ -94,6 +120,59 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
+    }
+
+    /**
+     * Apple 인가 요청에만 response_mode=form_post 추가.
+     *
+     * Why: Apple은 redirect 응답을 POST form 으로 돌려준다. (다른 provider 는 GET)
+     */
+    private OAuth2AuthorizationRequestResolver appleAwareAuthorizationRequestResolver(
+        ClientRegistrationRepository repository) {
+        DefaultOAuth2AuthorizationRequestResolver defaultResolver =
+            new DefaultOAuth2AuthorizationRequestResolver(repository, "/oauth2/authorization");
+
+        return new OAuth2AuthorizationRequestResolver() {
+            @Override
+            public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
+                return customize(defaultResolver.resolve(request));
+            }
+
+            @Override
+            public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
+                return customize(defaultResolver.resolve(request, registrationId));
+            }
+
+            private OAuth2AuthorizationRequest customize(OAuth2AuthorizationRequest req) {
+                if (req == null) return null;
+                String regId = (String) req.getAttribute(OAuth2ParameterNames.REGISTRATION_ID);
+                if (!Provider.APPLE.getValue().equals(regId)) return req;
+
+                Map<String, Object> additional = new HashMap<>(req.getAdditionalParameters());
+                additional.put("response_mode", "form_post");
+                return OAuth2AuthorizationRequest.from(req)
+                    .additionalParameters(additional)
+                    .build();
+            }
+        };
+    }
+
+    /**
+     * Apple 토큰 요청 시 client_secret 을 동적으로 생성한 ES256 JWT 로 치환.
+     */
+    private OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> appleAwareTokenResponseClient() {
+        DefaultAuthorizationCodeTokenResponseClient client = new DefaultAuthorizationCodeTokenResponseClient();
+        OAuth2AuthorizationCodeGrantRequestEntityConverter converter =
+            new OAuth2AuthorizationCodeGrantRequestEntityConverter();
+        converter.addParametersConverter(grantRequest -> {
+            MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+            if (Provider.APPLE.getValue().equals(grantRequest.getClientRegistration().getRegistrationId())) {
+                params.set(OAuth2ParameterNames.CLIENT_SECRET, appleClientSecretGenerator.generate());
+            }
+            return params;
+        });
+        client.setRequestEntityConverter(converter);
+        return client;
     }
 
     @Bean
