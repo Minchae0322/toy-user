@@ -20,6 +20,14 @@ import org.springframework.stereotype.Component;
 public class LoginFailureHandler implements AuthenticationFailureHandler {
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) throws IOException, ServletException {
+        log.error("OAuth2 콜백 진입 정보: method={} uri={} contentType={} paramKeys={} jsessionidPresent={}",
+            request.getMethod(),
+            request.getRequestURI(),
+            request.getContentType(),
+            request.getParameterMap().keySet(),
+            request.getCookies() != null && java.util.Arrays.stream(request.getCookies())
+                .anyMatch(c -> "JSESSIONID".equals(c.getName())));
+
         if (exception instanceof OAuth2AuthenticationException oauth2Ex) {
             log.error("OAuth2 로그인 실패: error={} description={} uri={}",
                 oauth2Ex.getError().getErrorCode(),

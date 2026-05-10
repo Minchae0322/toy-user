@@ -4,6 +4,7 @@ import com.example.toyauth.app.auth.service.AppleClientSecretGenerator;
 import com.example.toyauth.app.auth.service.AppleOidcUserService;
 import com.example.toyauth.app.auth.service.OAuth2Service;
 import com.example.toyauth.app.common.enumuration.Provider;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import com.example.toyauth.app.common.filter.ExternalAuthenticationFilter;
 import com.example.toyauth.app.common.filter.JwtFilter;
 import com.example.toyauth.app.common.handler.LoginFailureHandler;
@@ -45,6 +46,7 @@ public class SecurityConfig {
     private final OAuth2Service oAuth2Service;
     private final AppleOidcUserService appleOidcUserService;
     private final AppleClientSecretGenerator appleClientSecretGenerator;
+    private final OAuth2AuthorizationRequestResolver appleAwareAuthorizationRequestResolver;
     private final JwtFilter jwtFilter;
 
     private final ExternalAuthenticationFilter externalAuthenticationFilter;
@@ -86,6 +88,8 @@ public class SecurityConfig {
             .oauth2Login(httpSecurityOAuth2LoginConfigurer -> httpSecurityOAuth2LoginConfigurer
                 .successHandler(loginSuccessHandler)
                 .failureHandler(loginFailureHandler)
+                .authorizationEndpoint(authorizationEndpointConfig -> authorizationEndpointConfig
+                    .authorizationRequestResolver(appleAwareAuthorizationRequestResolver))
                 .tokenEndpoint(tokenEndpointConfig -> tokenEndpointConfig
                     .accessTokenResponseClient(appleAwareTokenResponseClient()))
                 .userInfoEndpoint(userInfoEndpointConfig -> userInfoEndpointConfig
