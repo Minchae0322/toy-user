@@ -15,6 +15,7 @@ import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -28,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 외부 토큰을 검증해 OAuth2UserProfile 까지 만들고, 이후의 사용자 매핑/JWT 발급/쿠키 설정은
  * 모두 이 클래스에 위임한다.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NativeLoginIssuer {
@@ -38,15 +40,32 @@ public class NativeLoginIssuer {
 
     @Transactional
     public LoginResponseDto issue(OAuth2UserProfile profile, HttpServletResponse response) {
+        log.info("네이티브 로그인 요청: provider={} providerId={} email={}",
+            profile.getProvider(), profile.getId(), profile.getEmail());
+
+        boolean[] isNew = { false };
         User user = userRepository.findByProviderIdAndProviderAndActivated(
                 profile.getId(), Provider.ofProvider(profile.getProvider()), true)
-            .orElseGet(() -> userRepository.save(profile.toEntity()));
+            .orElseGet(() -> {
+                isNew[0] = true;
+                User saved = userRepository.save(profile.toEntity());
+                log.info("신규 사용자 생성: userId={} provider={} providerId={}",
+                    saved.getId(), profile.getProvider(), profile.getId());
+                return saved;
+            });
+
+        if (!isNew[0]) {
+            log.info("기존 사용자 로그인: userId={} provider={} providerId={}",
+                user.getId(), profile.getProvider(), profile.getId());
+        }
 
         Authentication auth = toAuthentication(user);
         JwtDto jwtDto = jwtProvider.generateAccessAndRefreshTokens(auth);
 
         saveOrRenewRefreshToken(user.getId(), jwtDto.getRefreshToken());
         addRefreshTokenCookie(response, jwtDto.getRefreshToken());
+
+        log.info("자체 JWT 발급 완료: userId={} provider={}", user.getId(), profile.getProvider());
 
         return LoginResponseDto.builder()
             .accessToken(jwtDto.getAccessToken())

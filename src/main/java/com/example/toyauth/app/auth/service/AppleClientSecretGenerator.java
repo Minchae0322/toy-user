@@ -5,6 +5,7 @@ import io.jsonwebtoken.JwsHeader;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.security.KeyFactory;
@@ -22,6 +23,7 @@ import java.util.Map;
  * Why: Apple은 정적 client_secret 대신 매 요청마다 ES256 서명 JWT 를 요구한다.
  * (Service ID = sub/iss = team-id, header.kid = key-id, audience = appleid.apple.com)
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AppleClientSecretGenerator {
@@ -32,7 +34,12 @@ public class AppleClientSecretGenerator {
     private final AppleOauth2Properties properties;
 
     public String generate() {
+        validateProperties();
         Instant now = Instant.now();
+        Instant exp = now.plus(EXPIRATION_SECONDS, ChronoUnit.SECONDS);
+
+        log.info("Apple client_secret JWT 생성: kid={} iss={} sub={} aud={} exp={}",
+            properties.getKeyId(), properties.getTeamId(), properties.getClientId(), APPLE_AUDIENCE, exp);
 
         return Jwts.builder()
             .setHeaderParams(Map.of(
@@ -41,11 +48,25 @@ public class AppleClientSecretGenerator {
             ))
             .setIssuer(properties.getTeamId())
             .setIssuedAt(Date.from(now))
-            .setExpiration(Date.from(now.plus(EXPIRATION_SECONDS, ChronoUnit.SECONDS)))
+            .setExpiration(Date.from(exp))
             .setAudience(APPLE_AUDIENCE)
             .setSubject(properties.getClientId())
             .signWith(loadPrivateKey(), SignatureAlgorithm.ES256)
             .compact();
+    }
+
+    private void validateProperties() {
+        if (isBlank(properties.getTeamId()) || isBlank(properties.getKeyId())
+            || isBlank(properties.getClientId()) || isBlank(properties.getPrivateKey())) {
+            log.error("Apple OAuth 자격증명 누락: teamId={} keyId={} clientId={} privateKeyPresent={}",
+                properties.getTeamId(), properties.getKeyId(), properties.getClientId(),
+                !isBlank(properties.getPrivateKey()));
+            throw new IllegalStateException("Apple OAuth 자격증명이 설정되지 않았습니다 (app.oauth2.apple.*)");
+        }
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     private PrivateKey loadPrivateKey() {
@@ -57,6 +78,7 @@ public class AppleClientSecretGenerator {
             byte[] der = Base64.getDecoder().decode(pem);
             return KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(der));
         } catch (Exception e) {
+            log.error("Apple private key 로드 실패: {}", e.getMessage());
             throw new IllegalStateException("Apple private key 로드 실패", e);
         }
     }

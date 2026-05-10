@@ -52,7 +52,10 @@ public class GoogleNativeAuthService {
     }
 
     public LoginResponseDto loginWithIdToken(String idToken, HttpServletResponse response) {
+        log.info("Google 네이티브 로그인 진입");
         Jwt jwt = decode(idToken);
+        log.info("Google id_token 검증 성공: sub={} aud={} exp={}",
+            jwt.getSubject(), jwt.getAudience(), jwt.getExpiresAt());
         OAuth2UserProfile profile = OAuthAttributes.extract(Provider.GOOGLE.getValue(), jwt.getClaims());
         return issuer.issue(profile, response);
     }
@@ -61,7 +64,8 @@ public class GoogleNativeAuthService {
         try {
             return decoder.decode(idToken);
         } catch (JwtException e) {
-            log.warn("Google id_token 검증 실패: {}", e.getMessage());
+            log.warn("Google id_token 검증 실패 — allowedAudiences={} cause={}",
+                properties.getAudiences(), e.getMessage());
             throw new RestApiException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         }
     }
