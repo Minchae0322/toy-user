@@ -37,6 +37,14 @@ public enum OAuthAttributes {
             .attributes(attribute)
             .provider("kakao")
             .build()
+    ),
+
+    APPLE("apple", (attribute) -> OAuth2UserProfile.builder()
+            .id((String) attribute.get("sub"))
+            .email((String) attribute.get("email"))
+            .attributes(attribute)
+            .provider("apple")
+            .build()
     );
 
     private final String registrationId; // 로그인한 서비스(ex) google, naver..)

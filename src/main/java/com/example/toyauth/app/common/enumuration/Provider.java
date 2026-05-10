@@ -14,6 +14,7 @@ public enum Provider {
     GOOGLE("google"),
     KAKAO("kakao"),
     NAVER("naver"),
+    APPLE("apple"),
     COMMON("common");
 
 
