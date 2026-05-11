@@ -11,6 +11,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByProviderIdAndProviderAndActivated(String providerId, Provider provider, boolean activated);
 
+    Optional<User> findByProviderIdAndProvider(String providerId, Provider provider);
+
     Optional<User> findByIdAndActivated(Long userId, boolean activated);
 
     Optional<User> findByEmailAndActivated(String email, boolean activated);

@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -90,6 +91,23 @@ public class UserController {
         log.info("사용자 프로필 업데이트 완료 - userId: {}", userId);
 
         return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping(value = "/{userId}")
+    @Operation(
+        summary = "회원 탈퇴",
+        description = "계정을 비활성화(소프트 딜리트)한다. 탈퇴 후에는 form/OAuth 로그인 모두 차단된다.",
+        tags = "UserController"
+    )
+    @CheckUserOwn
+    public ResponseEntity<Void> withdrawUser(@PathVariable Long userId) {
+        log.info("회원 탈퇴 요청 - userId: {}", userId);
+
+        userService.withdrawUser(userId);
+
+        log.info("회원 탈퇴 완료 - userId: {}", userId);
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{userId}/following")

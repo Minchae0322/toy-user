@@ -46,9 +46,27 @@ public class OAuth2Service implements OAuth2UserService<OAuth2UserRequest, OAuth
         return new DefaultOAuth2UserService().loadUser(userRequest);
     }
 
+    /**
+     * (providerId, provider) 기준으로 사용자 조회 — 없으면 신규 생성한다.
+     *
+     * <p>탈퇴(비활성) 사용자가 동일 OAuth 계정으로 재로그인 시도하는 경우
+     * 신규 가입으로 우회되지 않도록 차단하기 위해 activated 무관하게 먼저 조회하고,
+     * 비활성 상태면 {@link OAuth2AuthenticationException} 을 던진다.</p>
+     */
     private User findUserOrElseCreate(OAuth2UserProfile oAuth2UserProfile) {
-        return userRepository.findByProviderIdAndProviderAndActivated(oAuth2UserProfile.getId(),
-                        Provider.ofProvider(oAuth2UserProfile.getProvider()), true)
+        Provider provider = Provider.ofProvider(oAuth2UserProfile.getProvider());
+
+        // activated 무관 조회 — 탈퇴 사용자 재로그인 차단을 위함
+        return userRepository.findByProviderIdAndProvider(oAuth2UserProfile.getId(), provider)
+                .map(user -> {
+                    if (!user.isActivated()) {
+                        // 탈퇴(비활성) 사용자의 OAuth 재로그인 차단
+                        log.warn("탈퇴한 OAuth2 사용자 로그인 시도: userId={} provider={} providerId={}",
+                            user.getId(), provider, oAuth2UserProfile.getId());
+                        throw new OAuth2AuthenticationException("withdrawn_user");
+                    }
+                    return user;
+                })
                 .orElseGet(() -> {
                     User saved = userRepository.save(oAuth2UserProfile.toEntity());
                     log.info("OAuth2 신규 사용자 생성: userId={} provider={} providerId={}",
