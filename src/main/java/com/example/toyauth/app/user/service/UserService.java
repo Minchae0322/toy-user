@@ -1,5 +1,6 @@
 package com.example.toyauth.app.user.service;
 
+import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
@@ -50,6 +51,7 @@ public class UserService {
     private final AttachmentFileRepository attachmentFileRepository;
     private final UserAttachmentFileRepository userAttachmentFileRepository;
     private final FcmTokenRepository fcmTokenRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public Long createUser(UserCreateDto userCreateDto) {
@@ -140,6 +142,33 @@ public class UserService {
         return info.toEntity(user, order, isPrimary);
     }
 
+
+    /**
+     * 회원 탈퇴 처리 — 사용자 계정을 비활성화하여 더 이상 로그인 및 조회가 불가능하도록 한다.
+     *
+     * <p>물리 삭제가 아닌 소프트 딜리트 방식. 활성 상태인 사용자만 탈퇴 가능하며,
+     * 이미 탈퇴한 사용자에 대해서는 {@link UserErrorCode#USER_NOT_FOUND} 가 발생한다.</p>
+     *
+     * <p>탈퇴 후 동일 사용자가 form 로그인 / OAuth 로그인 시도 시
+     * {@link com.example.toyauth.app.auth.service.CustomUserDetailsService} 및
+     * OAuth 사용자 서비스에서 차단된다.</p>
+     *
+     * <p>서버 측 refresh token 도 함께 삭제한다. 그렇지 않으면 클라이언트가 refresh 토큰을
+     * 보관하고 있을 경우 30일간 access token 재발급이 가능해 탈퇴 의도가 무력화된다.
+     * 단, 이미 발급된 access token 은 만료(1시간) 까지 유효하다 — 클라이언트 측에서
+     * 로컬 스토리지의 access/refresh 토큰을 함께 삭제해야 한다.</p>
+     */
+    @Transactional
+    public void withdrawUser(Long userId) {
+        // 활성 사용자만 탈퇴 가능 (이미 탈퇴한 경우 USER_NOT_FOUND)
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
+
+        // activated = false 로 전환
+        user.withdraw();
+
+        // refresh token 무효화 — 재발급 경로 차단
+        refreshTokenRepository.deleteByUserId(userId);
+    }
 
     public Long changePassword(Long userId, UserRequest.UserPasswordChangeDto passwordChangeDto) {
         User user = findUserByIdAndActivatedOrElseThrow(userId);

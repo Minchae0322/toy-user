@@ -43,8 +43,19 @@ public class AppleOidcUserService implements OAuth2UserService<OidcUserRequest, 
             userRequest.getIdToken().getClaims()
         );
 
-        User user = userRepository.findByProviderIdAndProviderAndActivated(
-                profile.getId(), Provider.ofProvider(profile.getProvider()), true)
+        Provider provider = Provider.ofProvider(profile.getProvider());
+
+        // activated 무관 조회 — 탈퇴 사용자 재로그인 차단을 위함
+        User user = userRepository.findByProviderIdAndProvider(profile.getId(), provider)
+            .map(found -> {
+                if (!found.isActivated()) {
+                    // 탈퇴(비활성) 사용자의 Apple OIDC 재로그인 차단
+                    log.warn("탈퇴한 Apple OIDC 사용자 로그인 시도: userId={} providerId={}",
+                        found.getId(), profile.getId());
+                    throw new OAuth2AuthenticationException("withdrawn_user");
+                }
+                return found;
+            })
             .orElseGet(() -> {
                 User saved = userRepository.save(profile.toEntity());
                 log.info("Apple 신규 사용자 생성: userId={} providerId={}", saved.getId(), profile.getId());

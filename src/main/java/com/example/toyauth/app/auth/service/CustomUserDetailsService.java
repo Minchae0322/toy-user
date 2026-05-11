@@ -26,6 +26,11 @@ public class CustomUserDetailsService implements UserDetailsService {
         User loginUser = userRepository.findByUsernameAndProvider(username, Provider.COMMON)
                 .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_FOUND));
 
+        // 탈퇴(비활성) 사용자는 로그인 차단 — ACCOUNT_DELETED(410) 반환
+        if (!loginUser.isActivated()) {
+            throw new RestApiException(UserErrorCode.ACCOUNT_DELETED);
+        }
+
         return MyUserDetails.fromUser(loginUser);
     }
 }

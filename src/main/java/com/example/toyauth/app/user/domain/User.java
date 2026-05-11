@@ -116,4 +116,14 @@ public class User extends BaseEntity {
             this.description = userUpdateDto.description();
         }
     }
+
+    /**
+     * 회원 탈퇴 처리 — 계정을 비활성화 상태로 전환한다.
+     *
+     * <p>물리 삭제가 아닌 소프트 딜리트 방식이며, 팔로우/알림 등 연관 데이터는 보존된다.
+     * 비활성 상태가 되면 일반 로그인(form/OAuth) 모두 차단된다.</p>
+     */
+    public void withdraw() {
+        this.activated = false;
+    }
 }
