@@ -13,13 +13,14 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequ
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 
 /**
- * Apple 인가 요청에 response_mode=form_post 를 강제로 추가한다.
- *
- * Why: Apple 공식 문서상 scope 에 name 또는 email 이 포함되면 response_mode 를 반드시 form_post 로
- * 명시해야 한다. 누락 시 Apple 이 콜백에 code/state 를 정상적으로 전달하지 않아 invalid_request 발생.
+ * /oauth2/authorization/{registrationId} 인가 요청 진입 시:
+ *  - Apple: response_mode=form_post 강제 (scope 에 name/email 있으면 Apple 이 요구).
+ *  - 모든 provider: ?platform=ios|android 쿼리를 세션에 저장 → 콜백 핸들러가 deep link 분기에 사용.
  */
 @Configuration
 public class AppleOauth2RequestResolverConfig {
+
+    public static final String PLATFORM_SESSION_KEY = "OAUTH2_PLATFORM";
 
     @Bean
     public OAuth2AuthorizationRequestResolver appleAwareAuthorizationRequestResolver(
@@ -32,12 +33,21 @@ public class AppleOauth2RequestResolverConfig {
         return new OAuth2AuthorizationRequestResolver() {
             @Override
             public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
+                capturePlatform(request);
                 return customize(delegate.resolve(request));
             }
 
             @Override
             public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
+                capturePlatform(request);
                 return customize(delegate.resolve(request, registrationId));
+            }
+
+            private void capturePlatform(HttpServletRequest request) {
+                String platform = request.getParameter("platform");
+                if (platform != null && !platform.isBlank()) {
+                    request.getSession(true).setAttribute(PLATFORM_SESSION_KEY, platform);
+                }
             }
 
             private OAuth2AuthorizationRequest customize(OAuth2AuthorizationRequest req) {

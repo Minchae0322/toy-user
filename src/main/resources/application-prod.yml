@@ -167,6 +167,7 @@ app:
       fcm-tokens-topic: ${KAFKA_NOTIFICATION_FCM_TOKENS_TOPIC:user.fcm-tokens}
   oauth2:
     frontend-callback-url: ${FRONTEND_CALLBACK_URL}
+    mobile-callback-url: ${MOBILE_CALLBACK_URL:yogurtte://oauth/callback}
 
 logging:
   level:
