@@ -11,4 +11,5 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "app.oauth2")
 public class Oauth2Properties {
     private String frontendCallbackUrl;
+    private String mobileCallbackUrl;
 }
