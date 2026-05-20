@@ -18,6 +18,11 @@ bootJar {
     archiveFileName = 'auth.jar'
 }
 
+// /actuator/info에 빌드 시간/버전 노출 — 배포 식별용
+springBoot {
+    buildInfo()
+}
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
