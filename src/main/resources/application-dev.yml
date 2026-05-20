@@ -7,23 +7,15 @@ server:
   domain: ${SERVER_DOMAIN}
 
 management:
-  endpoints:
-    web:
-      base-path: /actuator
-      exposure:
-        include: health
-  endpoint:
-    health:
-      probes:
-        enabled: true    # 이거 추가! liveness/readiness endpoint 활성화
+  # 8090 관리 포트, prometheus/health/info 노출, tracing/metrics 설정은 모두 application.yml 에서 정의.
+  # 여기서는 dev 환경 특수 처리(외부 의존성 health 비활성)만 둔다.
+  # → 외부에 띄우지 않은 의존성이라도 health 실패로 readiness 가 죽지 않게 함.
   health:
     db:
       enabled: false
     redis:
       enabled: false
     kafka:
-      enabled: false
-    mongo:
       enabled: false
 
 spring:

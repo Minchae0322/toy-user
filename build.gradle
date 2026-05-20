@@ -18,6 +18,11 @@ bootJar {
     archiveFileName = 'auth.jar'
 }
 
+// /actuator/info에 빌드 시간/버전 노출 — 배포 식별용
+springBoot {
+    buildInfo()
+}
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
@@ -43,7 +48,15 @@ dependencies {
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'com.mysql:mysql-connector-j'
 
+    // Actuator + Prometheus + Tracing
+    // - actuator: /actuator/health, /actuator/info, /actuator/prometheus 노출 기반
+    // - micrometer-registry-prometheus: Prometheus scrape 포맷 노출
+    // - micrometer-tracing-bridge-brave: W3C traceparent 전파 + MDC(traceId/spanId) 주입
+    // - zipkin-reporter-brave: Tempo/Zipkin endpoint 로 span 전송
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+    implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
 
 
     annotationProcessor 'org.projectlombok:lombok'

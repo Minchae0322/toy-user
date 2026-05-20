@@ -1,7 +1,6 @@
 package com.example.toyauth.app.common.filter;
 
 import com.example.toyauth.app.auth.domain.MyUserDetails;
-import com.example.toyauth.app.common.exception.ErrorCode;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.common.util.JwtProvider;
@@ -11,9 +10,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -27,6 +26,8 @@ import java.io.IOException;
 @RequiredArgsConstructor
 @Slf4j
 public class JwtFilter extends OncePerRequestFilter {
+
+    private static final String MDC_USER_ID = "userId";
 
     private final JwtProvider tokenProvider;
     private final UserRepository userRepository;
@@ -52,22 +53,27 @@ public class JwtFilter extends OncePerRequestFilter {
                     new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
+
+            MDC.put(MDC_USER_ID, String.valueOf(userId));
         }
 
-        // 선택적 인증 경로는 JWT 없어도 통과
-        if (isOptionalAuthPath(request.getRequestURI())) {
-            filterChain.doFilter(request, response);
-            return;
+        try {
+            // 선택적 인증 경로는 JWT 없어도 통과
+            if (isOptionalAuthPath(request.getRequestURI())) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            // 필수 인증 경로는 인증 정보 있어야 통과
+            if (SecurityContextHolder.getContext().getAuthentication() != null) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        } finally {
+            MDC.remove(MDC_USER_ID);
         }
-
-        // 필수 인증 경로는 인증 정보 있어야 통과
-        if (SecurityContextHolder.getContext().getAuthentication() != null) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-
     }
 
     private boolean isOptionalAuthPath(String path) {

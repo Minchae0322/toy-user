@@ -1,5 +1,6 @@
 server:
   port: 8081
+  shutdown: graceful                            # Pod 종료 시 in-flight 요청 보호 (SIGTERM → 새 요청 차단 + 기존 요청 완료 대기)
   servlet:
     context-path: /api
     session:
@@ -21,6 +22,12 @@ app:
 spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
+
+  application:
+    name: auth-service                          # 메트릭/트레이스 라벨에 사용 (Prometheus application=, Tempo service.name=)
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s             # graceful shutdown 최대 대기 — k8s preStop sleep 과 합쳐 SIGTERM → 종료 윈도우 확보
 
   # 콘솔 ANSI 컬러 강제 ON. 일부 IDE/터미널에서 자동 감지 실패해 색이 빠지는 것 방지.
   output:
@@ -53,14 +60,89 @@ spring:
 
 springdoc:
   api-docs:
-    enabled: true
+    enabled: ${SWAGGER_ENABLED:true}
   swagger-ui:
     path: /swagger-ui.html
 
+# ============================================
+# Actuator — 관리 포트(8090) 분리
+# - main 포트(8081)에는 /actuator 가 노출되지 않음 → SecurityFilterChain 통과 불필요, 인증 불필요
+# - 8090 은 0.0.0.0 바인딩이므로 외부 노출은 NetworkPolicy/SG 로 차단해야 함
+# - vmagent / Alloy 가 cluster 내부에서 8090 으로 scrape
+# ============================================
+management:
+  server:
+    port: 8090
+  endpoints:
+    web:
+      base-path: /actuator                      # 8090 분리 시 main 의 context-path /api 와 무관
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      show-details: never                       # 외부에 DB/Redis 내부 상태 노출 차단
+      probes:
+        enabled: true                           # k8s liveness/readiness probe 용 endpoint 활성화
+      group:
+        liveness:
+          include: livenessState
+        # readiness 는 readinessState 만 포함 — auth 운영 정책상 외부 의존성(DB/Redis/Kafka) 장애로
+        # readiness 를 끌어내리지 않는다. dev/prod yaml 의 health.{db,redis,kafka}.enabled=false 와 일관.
+        # 외부 의존성 장애는 별도 메트릭/알림(hikari.pending, redis up, consumer lag)으로 잡는다.
+        readiness:
+          include: readinessState
+  info:
+    env:
+      enabled: true
+    git:
+      mode: full
+    build:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}   # 모든 메트릭에 application=auth-service 라벨 부착
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true              # Histogram → Grafana 에서 heatmap/percentile 계산 가능
+      percentiles:
+        http.server.requests: 0.5, 0.95, 0.99
+      slo:                                      # SLO 버킷 — Apdex/burn-rate 알림용
+        http.server.requests: 100ms, 200ms, 500ms, 1s, 2s
+      minimum-expected-value:
+        http.server.requests: 10ms
+      maximum-expected-value:
+        http.server.requests: 10s
+    enable:
+      # 핵심 (꼭 필요)
+      jvm.memory: true
+      jvm.gc: true
+      jvm.threads: true
+      hikaricp: true
+      http.server.requests: true
+      tomcat.threads: true
+      logback: true
+      # 비활성화 (카디널리티 폭증 위험 — 라벨 조합이 너무 많아 Mimir/Prometheus 비용 증가)
+      jvm.classes: false
+      jvm.buffer: false
+      jdbc: false
+      tomcat.cache: false
+      tomcat.servlet: false
+  tracing:
+    propagation:
+      type: w3c                                 # MSA 간 trace 전파 — W3C traceparent 표준 (content/chat 동일)
+    sampling:
+      probability: ${TRACING_SAMPLING_RATE:1.0} # 로컬/dev 는 1.0, 운영은 0.1 등으로 환경변수 제어
+  zipkin:
+    tracing:
+      endpoint: ${TEMPO_ZIPKIN_ENDPOINT:http://tempo.monitoring:9411/api/v2/spans}
+
 logging:
   pattern:
-    console: "%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr([%thread]){faint} %clr(%-5level) %clr(%logger{36}){cyan} %clr(-){faint} %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    # MDC 의 traceId/spanId/userId 를 모든 로그 라인에 포함 → Loki 에서 trace ↔ log 점프(Exemplar) 가능
+    # userId 는 JwtFilter 에서 MDC.put 으로 채워야 함 (없으면 NONE)
+    level: "%5p [traceId=%X{traceId:-NONE},spanId=%X{spanId:-NONE},userId=%X{userId:-NONE}]"
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr([%thread]){faint} %clr(${LOG_LEVEL_PATTERN:-%-5level}) %clr(%logger{36}){cyan} %clr(-){faint} %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] ${LOG_LEVEL_PATTERN:-%-5level} %logger{36} - %msg%n"
   file:
     name: /app/logs/application.log
     max-size: 100MB
