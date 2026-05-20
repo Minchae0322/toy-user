@@ -37,7 +37,6 @@ public class JwtFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        log.info(">>>> JwtFilter 진입, URI: {}", request.getRequestURI());
         String token = tokenProvider.resolveAccessToken(request);
 
         if (StringUtils.hasText(token) && tokenProvider.validateToken(token)) {
@@ -95,7 +94,10 @@ public class JwtFilter extends OncePerRequestFilter {
             || path.startsWith("/api/swagger-resources/")
             || path.startsWith("/api/webjars/")
             || path.startsWith("/api/reissue")
-            || path.startsWith("/api/actuator/");
+            || path.startsWith("/api/actuator/")
+            // 관리 포트(8090) 의 actuator 는 /api prefix 가 없다. JwtFilter 는 @Component 로 등록돼
+            // 양쪽 서블릿 컨텍스트에 모두 붙으므로 여기서 명시적으로 제외해야 readiness/liveness probe 가 200 을 받는다.
+            || path.startsWith("/actuator/");
     }
 
 
