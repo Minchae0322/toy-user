@@ -35,8 +35,6 @@ public class ExternalAuthenticationFilter extends OncePerRequestFilter {
       HttpServletResponse response,
       FilterChain filterChain) throws ServletException, IOException {
 
-    log.info(">>>> ExternalAuthenticationFilter 진입, URI: {}", request.getRequestURI());
-
     String requestPath = request.getRequestURI();
     if (!requestPath.startsWith("/api/internal")) {
       filterChain.doFilter(request, response);
