@@ -24,7 +24,7 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
   application:
-    name: auth-service                          # 메트릭/트레이스 라벨에 사용 (Prometheus application=, Tempo service.name=)
+    name: ${SPRING_APPLICATION_NAME:auth-service}  # 메트릭/트레이스 라벨에 사용 (Prometheus application=, Tempo service.name=). env 미설정 시 기본값.
 
   lifecycle:
     timeout-per-shutdown-phase: 30s             # graceful shutdown 최대 대기 — k8s preStop sleep 과 합쳐 SIGTERM → 종료 윈도우 확보
