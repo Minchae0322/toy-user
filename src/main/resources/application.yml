@@ -101,6 +101,7 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}   # 모든 메트릭에 application=auth-service 라벨 부착
+      service: ${spring.application.name}       # Grafana 공용 대시보드의 service 변수(label_values(..., service))가 잡도록 같은 값 부착
     distribution:
       percentiles-histogram:
         http.server.requests: true              # Histogram → Grafana 에서 heatmap/percentile 계산 가능
