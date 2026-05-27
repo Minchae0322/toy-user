@@ -17,6 +17,8 @@ public enum NotificationCategory {
     MENTION,
     /** 채팅 메시지 수신 */
     CHAT,
+    /** 배틀 관련 (아이템 추가/승인 요청/초대/결과/마감) */
+    BATTLE,
     /** 마케팅/프로모션 (default OFF 정책 권장) */
     MARKETING
 }

@@ -62,7 +62,7 @@ public class UserNotificationSetting extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
-    @Comment("알림 카테고리 (FOLLOW/COMMENT/LIKE/MENTION/CHAT/MARKETING)")
+    @Comment("알림 카테고리 (FOLLOW/COMMENT/LIKE/MENTION/CHAT/BATTLE/MARKETING)")
     private NotificationCategory category;
 
     @Enumerated(EnumType.STRING)
