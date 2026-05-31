@@ -9,6 +9,7 @@ import com.example.toyauth.app.common.dto.JwtDto;
 import com.example.toyauth.app.common.util.JwtProvider;
 import com.example.toyauth.app.config.AppleOauth2RequestResolverConfig;
 import com.example.toyauth.app.config.Oauth2Properties;
+import com.example.toyauth.app.config.PrivacyPolicyProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -35,6 +36,7 @@ public class LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private final JwtProvider jwtProvider;
     private final Oauth2Properties oauth2Properties;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PrivacyPolicyProperties privacyPolicyProperties;
 
     @Override
     @Transactional
@@ -57,16 +59,19 @@ public class LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
                 refreshTokenRepository.save(refreshTokenEntity);
             });
 
+        boolean consentRequired = userDetails.getUser()
+            .isPrivacyPolicyConsentRequired(privacyPolicyProperties.getCurrentVersion());
+
         String platform = consumePlatformFromSession(request);
         String redirectUrl = platform != null
-            ? buildMobileRedirect(accessToken, refreshToken)
-            : buildWebRedirect(accessToken, response, refreshToken);
+            ? buildMobileRedirect(accessToken, refreshToken, consentRequired)
+            : buildWebRedirect(accessToken, response, refreshToken, consentRequired);
 
         log.info("redirect to {} (platform={})", redirectUrl, platform);
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);
     }
 
-    private String buildWebRedirect(String accessToken, HttpServletResponse response, String refreshToken) {
+    private String buildWebRedirect(String accessToken, HttpServletResponse response, String refreshToken, boolean consentRequired) {
         ResponseCookie refreshTokenCookie = ResponseCookie.from("refreshToken", refreshToken)
                 .httpOnly(true)
                 .secure(true)
@@ -78,16 +83,18 @@ public class LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         return UriComponentsBuilder
                 .fromUri(URI.create(oauth2Properties.getFrontendCallbackUrl()))
                 .queryParam("token", accessToken)
+                .queryParam("consentRequired", consentRequired)
                 .build()
                 .toUriString();
     }
 
-    private String buildMobileRedirect(String accessToken, String refreshToken) {
+    private String buildMobileRedirect(String accessToken, String refreshToken, boolean consentRequired) {
         // deep link 경유 시 HttpOnly 쿠키는 앱에 전달되지 않으므로 refreshToken 도 query 로 내려준다.
         return UriComponentsBuilder
                 .fromUri(URI.create(oauth2Properties.getMobileCallbackUrl()))
                 .queryParam("token", accessToken)
                 .queryParam("refreshToken", refreshToken)
+                .queryParam("consentRequired", consentRequired)
                 .build()
                 .toUriString();
     }

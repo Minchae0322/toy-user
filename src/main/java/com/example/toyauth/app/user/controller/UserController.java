@@ -93,6 +93,18 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/privacy-policy/consent")
+    @Operation(
+        summary = "개인정보 처리방침 동의",
+        description = "현재 시행 버전(app.privacy-policy.current-version)에 대한 동의 기록을 저장한다. 클라이언트는 응답의 consentRequired=true 일 때 호출.",
+        tags = "UserController"
+    )
+    public ResponseEntity<Void> agreeToPrivacyPolicy(@CurrentUserId Long currentUserId) {
+        log.info("개인정보 처리방침 동의 - userId: {}", currentUserId);
+        userService.agreeToPrivacyPolicy(currentUserId);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping(value = "/{userId}")
     @Operation(
         summary = "회원 탈퇴",

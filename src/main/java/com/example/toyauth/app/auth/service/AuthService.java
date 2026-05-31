@@ -14,6 +14,8 @@ import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.AuthErrorCode;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
 import com.example.toyauth.app.common.util.JwtProvider;
+import com.example.toyauth.app.config.PrivacyPolicyProperties;
+import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
@@ -40,6 +42,7 @@ public class AuthService  {
     private final JwtProvider jwtProvider;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
+    private final PrivacyPolicyProperties privacyPolicyProperties;
 
     /**
      * 로그인 처리 및 JWT 발급
@@ -65,6 +68,8 @@ public class AuthService  {
         //Access Token과 사용자 정보 반환
         return LoginResponseDto.builder()
             .accessToken(jwtDto.getAccessToken())
+            .consentRequired(userDetails.getUser()
+                .isPrivacyPolicyConsentRequired(privacyPolicyProperties.getCurrentVersion()))
             .build();
     }
 
@@ -92,8 +97,8 @@ public class AuthService  {
             throw new RestApiException(AuthErrorCode.REFRESH_TOKEN_NOT_MATCHED);
         }
 
-        MyUserDetails userDetails = MyUserDetails.fromUser(
-            Objects.requireNonNull(userRepository.findById(userId).orElse(null)));
+        User user = Objects.requireNonNull(userRepository.findById(userId).orElse(null));
+        MyUserDetails userDetails = MyUserDetails.fromUser(user);
 
         //새 토큰 발급
         String newAccessToken = jwtProvider.generateToken(userDetails, ACCESS_TOKEN_EXPIRATION);
@@ -105,7 +110,9 @@ public class AuthService  {
         // 새 Refresh Token을 쿠키에 설정
         addRefreshTokenCookie(response, newRefreshToken);
 
-        return TokenReissueResponseDto.of(newAccessToken);
+        boolean consentRequired = user.isPrivacyPolicyConsentRequired(
+            privacyPolicyProperties.getCurrentVersion());
+        return TokenReissueResponseDto.of(newAccessToken, consentRequired);
     }
 
     private void addRefreshTokenCookie(HttpServletResponse response, String refreshToken) {

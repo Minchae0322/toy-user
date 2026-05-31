@@ -19,6 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -88,6 +89,14 @@ public class User extends BaseEntity {
     @Comment("OAuth2 제공자에서 받은 사용자 ID")
     private String providerId;
 
+    @Column(length = 20)
+    @Comment("동의한 개인정보 처리방침 버전")
+    private String privacyPolicyVersion;
+
+    @Column
+    @Comment("개인정보 처리방침 동의 일시")
+    private LocalDateTime privacyPolicyAgreedAt;
+
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
     @Comment("사용자 프로필 이미지 첨부파일 아이디")
     private List<UserAttachmentFile> userProfiles;
@@ -125,5 +134,26 @@ public class User extends BaseEntity {
      */
     public void withdraw() {
         this.activated = false;
+    }
+
+    /**
+     * 개인정보 처리방침 동의 처리 — 동의한 버전과 시점을 기록한다.
+     *
+     * <p>약관 버전이 갱신되면 동일 메서드로 재동의 기록이 덮어쓰여진다.
+     * 분쟁 대비용 이력은 별도 테이블로 분리하지 않은 단순 보관 정책.</p>
+     */
+    public void agreeToPrivacyPolicy(String version) {
+        this.privacyPolicyVersion = version;
+        this.privacyPolicyAgreedAt = LocalDateTime.now();
+    }
+
+    /**
+     * 현재 약관 버전 기준으로 추가 동의가 필요한지 여부.
+     *
+     * <p>미동의(신규 가입자) 또는 동의 버전이 현재 버전과 다른 경우 true.</p>
+     */
+    public boolean isPrivacyPolicyConsentRequired(String currentVersion) {
+        return this.privacyPolicyAgreedAt == null
+            || !currentVersion.equals(this.privacyPolicyVersion);
     }
 }
