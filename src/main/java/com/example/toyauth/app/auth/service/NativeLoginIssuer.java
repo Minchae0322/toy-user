@@ -10,6 +10,7 @@ import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.common.dto.JwtDto;
 import com.example.toyauth.app.common.enumuration.Provider;
 import com.example.toyauth.app.common.util.JwtProvider;
+import com.example.toyauth.app.config.PrivacyPolicyProperties;
 import com.example.toyauth.app.user.domain.User;
 import com.example.toyauth.app.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,6 +38,7 @@ public class NativeLoginIssuer {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtProvider jwtProvider;
+    private final PrivacyPolicyProperties privacyPolicyProperties;
 
     @Transactional
     public LoginResponseDto issue(OAuth2UserProfile profile, HttpServletResponse response) {
@@ -69,6 +71,8 @@ public class NativeLoginIssuer {
 
         return LoginResponseDto.builder()
             .accessToken(jwtDto.getAccessToken())
+            .consentRequired(user.isPrivacyPolicyConsentRequired(
+                privacyPolicyProperties.getCurrentVersion()))
             .build();
     }
 

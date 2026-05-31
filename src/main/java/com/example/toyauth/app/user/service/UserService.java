@@ -3,6 +3,7 @@ package com.example.toyauth.app.user.service;
 import com.example.toyauth.app.auth.repository.RefreshTokenRepository;
 import com.example.toyauth.app.common.exception.RestApiException;
 import com.example.toyauth.app.common.exception.impl.UserErrorCode;
+import com.example.toyauth.app.config.PrivacyPolicyProperties;
 import com.example.toyauth.app.external.controller.dto.UserExternalDto;
 import com.example.toyauth.app.external.controller.dto.UserFcmTokensExternalDto;
 import com.example.toyauth.app.file.controller.dto.AttachmentFileRequest;
@@ -53,6 +54,7 @@ public class UserService {
     private final FcmTokenRepository fcmTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final PrivacyPolicyProperties privacyPolicyProperties;
 
     public Long createUser(UserCreateDto userCreateDto) {
         User user = userCreateDto.toEntity();
@@ -158,6 +160,19 @@ public class UserService {
      * 단, 이미 발급된 access token 은 만료(1시간) 까지 유효하다 — 클라이언트 측에서
      * 로컬 스토리지의 access/refresh 토큰을 함께 삭제해야 한다.</p>
      */
+    /**
+     * 개인정보 처리방침 동의 처리 — 서버가 보유한 현재 버전으로 동의 시점 기록.
+     *
+     * <p>클라이언트가 옛 버전을 임의로 박지 못하도록 서버 측 currentVersion 만 사용한다.
+     * 약관 버전이 갱신되면 클라이언트는 재로그인/재발급 시점에 consentRequired=true 를 받아
+     * 다시 이 API 를 호출해 동의 기록을 갱신한다.</p>
+     */
+    @Transactional
+    public void agreeToPrivacyPolicy(Long userId) {
+        User user = findUserByIdAndActivatedOrElseThrow(userId);
+        user.agreeToPrivacyPolicy(privacyPolicyProperties.getCurrentVersion());
+    }
+
     @Transactional
     public void withdrawUser(Long userId) {
         // 활성 사용자만 탈퇴 가능 (이미 탈퇴한 경우 USER_NOT_FOUND)
