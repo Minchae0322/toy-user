@@ -152,7 +152,21 @@ public class SecurityConfig {
         configuration.addAllowedMethod("*");
         configuration.addExposedHeader(ACCESS_TOKEN_HEADER_NAME);
         configuration.setAllowCredentials(true);
+
+        // /diagnostics/** 는 Capacitor(iOS/Android) origin 도 허용해야 텔레메트리가 들어옴.
+        // 인증 없는 best-effort 진단 endpoint 라 credentials=false 로 좁힘.
+        CorsConfiguration diagnostics = new CorsConfiguration();
+        diagnostics.setAllowedOrigins(java.util.List.of(
+            "https://yogurtte.com",
+            "capacitor://localhost",
+            "https://localhost"
+        ));
+        diagnostics.setAllowedMethods(java.util.List.of("POST", "OPTIONS"));
+        diagnostics.setAllowedHeaders(java.util.List.of("Content-Type"));
+        diagnostics.setAllowCredentials(false);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/diagnostics/**", diagnostics);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
