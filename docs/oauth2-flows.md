@@ -209,7 +209,7 @@ await fetch('/api/login/naver/native', {
 | `GOOGLE_ANDROID_CLIENT_ID` | Android Capacitor 플러그인용 | `xxxxx.apps.googleusercontent.com` |
 | `GOOGLE_WEB_CLIENT_ID` | 네이티브 audience 검증용 (= GOOGLE_CLIENT_ID 와 동일) | 동상 |
 | `NAVER_CLIENT_ID` | 웹 흐름용 | `LvLgBDoxDkpt12w_uWf4` |
-| `NAVER_CLIENT_SECRET` | 웹 흐름용 | `***REMOVED***` |
+| `NAVER_CLIENT_SECRET` | 웹 흐름용 | 네이버 개발자 콘솔에서 확인 |
 | `NAVER_REDIRECT_URI` | 웹 흐름 콜백 URL | `https://yogurtte.com/api/login/oauth2/code/naver` |
 
 ## 운영 체크리스트
