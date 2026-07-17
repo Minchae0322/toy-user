@@ -11,6 +11,7 @@ import com.example.toyauth.app.common.handler.LoginFailureHandler;
 import com.example.toyauth.app.common.handler.LoginSuccessHandler;
 import com.example.toyauth.app.common.handler.LogoutSuccessHandler;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -54,6 +55,10 @@ public class SecurityConfig {
     private final LoginSuccessHandler loginSuccessHandler;
     private final LogoutSuccessHandler logoutSuccessHandler;
     private final LoginFailureHandler loginFailureHandler;
+
+    // 도메인 외 임시 오리진(예: 개발 서버 IP)은 코드에 남기지 않고 환경변수로 주입
+    @Value("${app.cors.extra-origin:}")
+    private String extraCorsOrigin;
 
     /**
      * 내부 API용 SecurityFilterChain (API Key 인증)
@@ -147,7 +152,9 @@ public class SecurityConfig {
         configuration.addAllowedOrigin(HTTP_HTTPS + "://" + SERVER_URL);
         configuration.addAllowedOrigin(HTTP_HTTPS +"://localhost:8081");
         configuration.addAllowedOrigin("https://yogurtte.com");
-        configuration.addAllowedOrigin("http://54.180.89.70");
+        if (!extraCorsOrigin.isBlank()) {
+            configuration.addAllowedOrigin(extraCorsOrigin);
+        }
         configuration.addAllowedHeader("*");
         configuration.addAllowedMethod("*");
         configuration.addExposedHeader(ACCESS_TOKEN_HEADER_NAME);
