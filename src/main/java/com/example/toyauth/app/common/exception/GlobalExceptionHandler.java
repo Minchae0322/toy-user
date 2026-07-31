@@ -13,6 +13,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(RestApiException.class)
     public ResponseEntity<Object> handleCustomException(RestApiException e) {
         ErrorCode errorCode = e.getErrorCode();
+        log.warn("handleCustomException: {}", errorCode.name(), e);
         return handleExceptionInternal(errorCode);
     }
 
@@ -36,7 +37,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({Exception.class})
     public ResponseEntity<Object> handleAllException(Exception ex) {
-        log.warn("handleAllException", ex);
+        // 예상 못 한 예외 = 500 — 요청이 실패로 끝났으므로 WARN이 아니라 ERROR다 (R7)
+        log.error("handleAllException", ex);
         ErrorCode errorCode = CommonErrorCode.INTERNAL_SERVER_ERROR;
         return handleExceptionInternal(errorCode);
     }

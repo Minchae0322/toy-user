@@ -43,7 +43,12 @@ public class JwtFilter extends OncePerRequestFilter {
             Long userId = tokenProvider.getUserId(token);
 
             User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RestApiException(UserErrorCode.USER_NOT_FOUND));
+                .orElseThrow(() -> {
+                    // 필터에서 던지면 ControllerAdvice에 안 잡히고 컨테이너 500으로 나간다 —
+                    // 그 경로는 traceId 없는 ERROR만 남으므로 사유를 여기서 남긴다
+                    log.warn("[JWT] 토큰은 유효하나 사용자가 없음 userId={}", userId);
+                    return new RestApiException(UserErrorCode.USER_NOT_FOUND);
+                });
 
             MyUserDetails userDetails = MyUserDetails.fromUser(user);
 

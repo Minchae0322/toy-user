@@ -4,8 +4,11 @@ import com.example.toyauth.app.auth.domain.MyUserDetails;
 import com.example.toyauth.app.common.dto.JwtDto;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+// 명시 import — io.jsonwebtoken.* 와일드카드로는 security 하위 패키지가 안 들어온다
+import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -20,6 +23,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Component
+@Slf4j
 public class JwtProvider {
 
     public static final Long ACCESS_TOKEN_EXPIRATION = 60 * 60 * 1000L;
@@ -94,15 +98,21 @@ public class JwtProvider {
                     .build()
                     .parseClaimsJws(token);
             return true;
+        } catch (SignatureException e) {
+            // io.jsonwebtoken.security.SignatureException — 위 SecurityException(java.lang)으로는
+            // 잡히지 않아 500으로 새던 예외다 (A-0)
+            log.warn("JWT 서명 검증 실패 — 위조 또는 시크릿 불일치");
         } catch (SecurityException | MalformedJwtException e) {
-            // JWT 서명이 올바르지 않거나, 토큰 형식이 잘못된 경우
-            // ex) 위조된 토큰
+            log.warn("JWT 형식 오류");
         } catch (ExpiredJwtException e) {
-            // 토큰이 만료된 경우
+            log.warn("JWT 만료 exp={}", e.getClaims() == null ? "unknown" : e.getClaims().getExpiration());
         } catch (UnsupportedJwtException e) {
-            // 지원하지 않는 JWT 토큰인 경우
+            log.warn("지원하지 않는 JWT");
         } catch (IllegalArgumentException e) {
-            // JWT 토큰이 비어있거나 null인 경우
+            log.warn("JWT 값이 비어 있음");
+        } catch (JwtException e) {
+            // jjwt 예외의 공통 부모 — 새 예외 타입이 생겨도 500으로 새지 않게 하는 최후 방어
+            log.warn("JWT 검증 실패 {}", e.getClass().getSimpleName());
         }
         return false;
     }
