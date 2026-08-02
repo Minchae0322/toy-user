@@ -49,7 +49,7 @@ public class LocalFileStorageService implements FileStorageService {
           serverDomain, uploadPath, dateFolder, storeFileName);
 
     } catch (IOException e) {
-      log.error("파일 저장 실패: {}", storeFileName, e);
+      log.error("[file] 파일 저장 실패: {}", storeFileName, e);
       throw new FileException(FileErrorCode.FILE_STORAGE_ERROR);
     }
   }
@@ -75,9 +75,9 @@ public class LocalFileStorageService implements FileStorageService {
     try {
       Path filePath = createUploadPath().resolve(storeFileName).normalize();
       Files.deleteIfExists(filePath);
-      log.info("파일 삭제 성공: {}", storeFileName);
+      log.info("[file] 파일 삭제 성공: {}", storeFileName);
     } catch (IOException e) {
-      log.error("파일 삭제 실패: {}", storeFileName, e);
+      log.error("[file] 파일 삭제 실패: {}", storeFileName, e);
       throw new RuntimeException("파일 삭제에 실패했습니다.", e);
     }
   }

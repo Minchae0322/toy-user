@@ -68,7 +68,7 @@ public class EmailSender {
 
         // 발송 성공 → history SUCCESS 처리
         emailSendHistoryService.markSuccess(historyId);
-        log.info("[이메일 발송 성공] type={}, email={}, historyId={}", type, email, historyId);
+        log.info("[email] type={}, email={}, historyId={}", type, email, historyId);
     }
 
     /**
@@ -81,7 +81,7 @@ public class EmailSender {
     @Recover
     @SuppressWarnings("unused")
     public void recoverSendVerificationCode(MailException e, String email, String code, Long historyId, EmailSendType type) {
-        log.error("[이메일 발송 최종 실패] type={}, email={}, historyId={} - 시스템 책임으로 롤백", type, email, historyId, e);
+        log.error("[email] type={}, email={}, historyId={} - 시스템 책임으로 롤백", type, email, historyId, e);
 
         // type별 Redis 롤백
         switch (type) {

@@ -50,7 +50,7 @@ public class UserNotificationSettingController {
         @PathVariable Long userId,
         @Valid @RequestBody NotificationSettingRequest.UpdateOne request
     ) {
-        log.info("알림 설정 변경 - userId: {}, category: {}, channel: {}, enabled: {}",
+        log.info("[notify] 알림 설정 변경 - userId: {}, category: {}, channel: {}, enabled: {}",
             userId, request.category(), request.channel(), request.enabled());
         return ResponseEntity.ok(settingService.updateOne(userId, request));
     }
@@ -65,7 +65,7 @@ public class UserNotificationSettingController {
         @PathVariable Long userId,
         @Valid @RequestBody NotificationSettingRequest.UpdateBulk request
     ) {
-        log.info("알림 설정 일괄 변경 - userId: {}, count: {}", userId, request.settings().size());
+        log.info("[notify] 알림 설정 일괄 변경 - userId: {}, count: {}", userId, request.settings().size());
         return ResponseEntity.ok(settingService.updateBulk(userId, request));
     }
 }

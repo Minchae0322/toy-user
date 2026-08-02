@@ -67,7 +67,7 @@ public class LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
             ? buildMobileRedirect(accessToken, refreshToken, consentRequired)
             : buildWebRedirect(accessToken, response, refreshToken, consentRequired);
 
-        log.info("redirect to {} (platform={})", redirectUrl, platform);
+        log.info("[auth-login] redirect to {} (platform={})", redirectUrl, platform);
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);
     }
 

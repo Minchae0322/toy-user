@@ -35,7 +35,7 @@ public class FcmTokenController {
         @CurrentUserId Long currentUserId,
         @Valid @RequestBody FcmTokenRequest.Register request
     ) {
-        log.info("[FCM] 토큰 등록 요청 - userId={}, deviceId={}, platform={}",
+        log.info("[fcm] 토큰 등록 요청 - userId={}, deviceId={}, platform={}",
             currentUserId, request.getDeviceId(), request.getPlatform());
         fcmTokenService.register(currentUserId, request);
         return ResponseEntity.ok().build();
@@ -47,7 +47,7 @@ public class FcmTokenController {
         @CurrentUserId Long currentUserId,
         @Valid @RequestBody FcmTokenRequest.Unregister request
     ) {
-        log.info("[FCM] 토큰 삭제 요청 - userId={}", currentUserId);
+        log.info("[fcm] 토큰 삭제 요청 - userId={}", currentUserId);
         fcmTokenService.unregister(currentUserId, request);
         return ResponseEntity.ok().build();
     }

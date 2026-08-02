@@ -35,7 +35,7 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
             ? oauth2Ex.getError().getErrorCode()
             : "authentication_failed";
 
-        log.warn("OAuth2 로그인 실패: error={} message={}", errorCode, exception.getMessage());
+        log.warn("[auth-login] OAuth2 로그인 실패: error={} message={}", errorCode, exception.getMessage());
 
         String platform = consumePlatformFromSession(request);
         if (platform != null) {

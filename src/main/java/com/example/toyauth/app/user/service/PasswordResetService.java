@@ -69,7 +69,7 @@ public class PasswordResetService {
         Optional<User> userOpt = userRepository.findByEmailAndActivated(email, true);
 
         if (userOpt.isEmpty()) {
-            log.info("[비번 재설정] 미가입/비활성 이메일 요청 — 무음 처리: email={}", email);
+            log.info("[user] 미가입/비활성 이메일 요청 — 무음 처리: email={}", email);
             return;
         }
 
@@ -105,7 +105,7 @@ public class PasswordResetService {
         try {
             validateAttemptLimit(email);
         } catch (RestApiException e) {
-            log.error("[비번 재설정] 인증 5회 실패 email={}", email);
+            log.error("[user] 인증 5회 실패 email={}", email);
             removeCodeAndAttempt(email);
             throw e;
         }
@@ -138,7 +138,7 @@ public class PasswordResetService {
         // 토큰 즉시 폐기 (재사용 방지)
         redisTemplate.delete(TOKEN_PREFIX + email);
 
-        log.info("[비번 재설정] 완료 email={}, userId={}", email, user.getId());
+        log.info("[user] 완료 email={}, userId={}", email, user.getId());
     }
 
     // === private helpers ===
@@ -225,7 +225,7 @@ public class PasswordResetService {
     private String generateResetToken(String email) {
         String token = UUID.randomUUID().toString();
         redisTemplate.opsForValue().set(TOKEN_PREFIX + email, token, TOKEN_EXPIRATION);
-        log.info("[비번 재설정] 토큰 생성 email={}", email);
+        log.info("[user] 토큰 생성 email={}", email);
         return token;
     }
 

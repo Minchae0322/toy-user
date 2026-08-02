@@ -29,11 +29,11 @@ public class AppleOidcUserService implements OAuth2UserService<OidcUserRequest, 
     public OidcUser loadUser(OidcUserRequest userRequest) throws OAuth2AuthenticationException {
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
         if (!Provider.APPLE.getValue().equals(registrationId)) {
-            log.debug("OIDC 비-Apple 흐름 위임: registrationId={}", registrationId);
+            log.debug("[auth-login] OIDC 비-Apple 흐름 위임: registrationId={}", registrationId);
             return delegate.loadUser(userRequest);
         }
 
-        log.info("Apple OIDC 사용자 정보 추출 시작: sub={} aud={} exp={}",
+        log.info("[auth-login] Apple OIDC 사용자 정보 추출 시작: sub={} aud={} exp={}",
             userRequest.getIdToken().getSubject(),
             userRequest.getIdToken().getAudience(),
             userRequest.getIdToken().getExpiresAt());
@@ -50,7 +50,7 @@ public class AppleOidcUserService implements OAuth2UserService<OidcUserRequest, 
             .map(found -> {
                 if (!found.isActivated()) {
                     // 탈퇴(비활성) 사용자의 Apple OIDC 재로그인 차단
-                    log.warn("탈퇴한 Apple OIDC 사용자 로그인 시도: userId={} providerId={}",
+                    log.warn("[auth-login] 탈퇴한 Apple OIDC 사용자 로그인 시도: userId={} providerId={}",
                         found.getId(), profile.getId());
                     throw new OAuth2AuthenticationException("withdrawn_user");
                 }
@@ -58,11 +58,11 @@ public class AppleOidcUserService implements OAuth2UserService<OidcUserRequest, 
             })
             .orElseGet(() -> {
                 User saved = userRepository.save(profile.toEntity());
-                log.info("Apple 신규 사용자 생성: userId={} providerId={}", saved.getId(), profile.getId());
+                log.info("[auth-login] Apple 신규 사용자 생성: userId={} providerId={}", saved.getId(), profile.getId());
                 return saved;
             });
 
-        log.info("Apple OIDC 로그인 처리 완료: userId={}", user.getId());
+        log.info("[auth-login] Apple OIDC 로그인 처리 완료: userId={}", user.getId());
         return MyUserDetails.fromOidcUser(user, userRequest.getIdToken());
     }
 }

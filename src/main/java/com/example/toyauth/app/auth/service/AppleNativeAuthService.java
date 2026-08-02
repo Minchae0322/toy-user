@@ -53,9 +53,9 @@ public class AppleNativeAuthService {
     }
 
     public LoginResponseDto loginWithIdentityToken(String identityToken, HttpServletResponse response) {
-        log.info("Apple 네이티브 로그인 진입");
+        log.info("[auth-login] Apple 네이티브 로그인 진입");
         Jwt jwt = decode(identityToken);
-        log.info("Apple identity_token 검증 성공: sub={} aud={} exp={}",
+        log.info("[auth-login] Apple identity_token 검증 성공: sub={} aud={} exp={}",
             jwt.getSubject(), jwt.getAudience(), jwt.getExpiresAt());
         OAuth2UserProfile profile = OAuthAttributes.extract(Provider.APPLE.getValue(), jwt.getClaims());
         return issuer.issue(profile, response);
@@ -65,7 +65,7 @@ public class AppleNativeAuthService {
         try {
             return decoder.decode(identityToken);
         } catch (JwtException e) {
-            log.warn("Apple identity_token 검증 실패 — allowedAudiences={} cause={}",
+            log.warn("[auth-login] Apple identity_token 검증 실패 — allowedAudiences={} cause={}",
                 properties.getAudiences(), e.getMessage());
             throw new RestApiException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         }

@@ -42,7 +42,7 @@ public class NativeLoginIssuer {
 
     @Transactional
     public LoginResponseDto issue(OAuth2UserProfile profile, HttpServletResponse response) {
-        log.info("네이티브 로그인 요청: provider={} providerId={} email={}",
+        log.info("[auth-login] 네이티브 로그인 요청: provider={} providerId={} email={}",
             profile.getProvider(), profile.getId(), profile.getEmail());
 
         boolean[] isNew = { false };
@@ -51,13 +51,13 @@ public class NativeLoginIssuer {
             .orElseGet(() -> {
                 isNew[0] = true;
                 User saved = userRepository.save(profile.toEntity());
-                log.info("신규 사용자 생성: userId={} provider={} providerId={}",
+                log.info("[auth-login] 신규 사용자 생성: userId={} provider={} providerId={}",
                     saved.getId(), profile.getProvider(), profile.getId());
                 return saved;
             });
 
         if (!isNew[0]) {
-            log.info("기존 사용자 로그인: userId={} provider={} providerId={}",
+            log.info("[auth-login] 기존 사용자 로그인: userId={} provider={} providerId={}",
                 user.getId(), profile.getProvider(), profile.getId());
         }
 
@@ -67,7 +67,7 @@ public class NativeLoginIssuer {
         saveOrRenewRefreshToken(user.getId(), jwtDto.getRefreshToken());
         addRefreshTokenCookie(response, jwtDto.getRefreshToken());
 
-        log.info("자체 JWT 발급 완료: userId={} provider={}", user.getId(), profile.getProvider());
+        log.info("[auth-login] 자체 JWT 발급 완료: userId={} provider={}", user.getId(), profile.getProvider());
 
         return LoginResponseDto.builder()
             .accessToken(jwtDto.getAccessToken())

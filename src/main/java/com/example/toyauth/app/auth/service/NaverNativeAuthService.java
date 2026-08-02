@@ -33,15 +33,15 @@ public class NaverNativeAuthService {
     private final RestClient restClient = RestClient.create();
 
     public LoginResponseDto loginWithAccessToken(String accessToken, HttpServletResponse response) {
-        log.info("Naver 네이티브 로그인 진입");
+        log.info("[auth-login] Naver 네이티브 로그인 진입");
         Map<String, Object> body = fetchUserInfo(accessToken);
 
         if (!NAVER_RESPONSE_OK.equals(String.valueOf(body.get("resultcode")))) {
-            log.warn("Naver 사용자 정보 조회 실패: {}", body);
+            log.warn("[auth-login] Naver 사용자 정보 조회 실패: {}", body);
             throw new RestApiException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         }
 
-        log.info("Naver /v1/nid/me 호출 성공");
+        log.info("[auth-login] Naver /v1/nid/me 호출 성공");
         // OAuthAttributes.NAVER 는 최상위 attribute 에서 "response" 를 꺼내서 매핑한다.
         OAuth2UserProfile profile = OAuthAttributes.extract(Provider.NAVER.getValue(), body);
         return issuer.issue(profile, response);
@@ -55,12 +55,12 @@ public class NaverNativeAuthService {
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    log.warn("Naver userinfo HTTP {} : {}", res.getStatusCode(), res.getStatusText());
+                    log.warn("[auth-login] Naver userinfo HTTP {} : {}", res.getStatusCode(), res.getStatusText());
                     throw new RestApiException(AuthErrorCode.INVALID_REFRESH_TOKEN);
                 })
                 .body(Map.class);
         } catch (RestClientException e) {
-            log.warn("Naver userinfo 호출 실패: {}", e.getMessage());
+            log.warn("[auth-login] Naver userinfo 호출 실패: {}", e.getMessage());
             throw new RestApiException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         }
     }

@@ -101,18 +101,18 @@ public class JwtProvider {
         } catch (SignatureException e) {
             // io.jsonwebtoken.security.SignatureException — 위 SecurityException(java.lang)으로는
             // 잡히지 않아 500으로 새던 예외다 (A-0)
-            log.warn("JWT 서명 검증 실패 — 위조 또는 시크릿 불일치");
+            log.warn("[auth-jwt] JWT 서명 검증 실패 — 위조 또는 시크릿 불일치");
         } catch (SecurityException | MalformedJwtException e) {
-            log.warn("JWT 형식 오류");
+            log.warn("[auth-jwt] JWT 형식 오류");
         } catch (ExpiredJwtException e) {
-            log.warn("JWT 만료 exp={}", e.getClaims() == null ? "unknown" : e.getClaims().getExpiration());
+            log.warn("[auth-jwt] JWT 만료 exp={}", e.getClaims() == null ? "unknown" : e.getClaims().getExpiration());
         } catch (UnsupportedJwtException e) {
-            log.warn("지원하지 않는 JWT");
+            log.warn("[auth-jwt] 지원하지 않는 JWT");
         } catch (IllegalArgumentException e) {
-            log.warn("JWT 값이 비어 있음");
+            log.warn("[auth-jwt] JWT 값이 비어 있음");
         } catch (JwtException e) {
             // jjwt 예외의 공통 부모 — 새 예외 타입이 생겨도 500으로 새지 않게 하는 최후 방어
-            log.warn("JWT 검증 실패 {}", e.getClass().getSimpleName());
+            log.warn("[auth-jwt] JWT 검증 실패 {}", e.getClass().getSimpleName());
         }
         return false;
     }

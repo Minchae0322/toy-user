@@ -88,7 +88,7 @@ public class S3PresignedUrlService {
 
     String presignedUrl = s3Presigner.presignPutObject(presignRequest).url().toString();
 
-    log.info("업로드 Presigned URL 생성 - key: {}", s3Key);
+    log.info("[file] 업로드 Presigned URL 생성 - key: {}", s3Key);
 
     return PresignedUrlResponse.builder()
         .presignedUrl(presignedUrl)
@@ -128,7 +128,7 @@ public class S3PresignedUrlService {
         .build();
 
     AttachmentFile saved = attachmentFileRepository.save(attachmentFile);
-    log.info("파일 메타데이터 저장 - ID: {}, S3 Key: {}", saved.getId(), request.getS3Key());
+    log.info("[file] 파일 메타데이터 저장 - ID: {}, S3 Key: {}", saved.getId(), request.getS3Key());
 
     return AttachmentFileResponse.from(saved);
   }
@@ -165,7 +165,7 @@ public class S3PresignedUrlService {
     deleteFromS3(file.getS3Key());
     attachmentFileRepository.delete(file);
 
-    log.info("파일 삭제 완료 - ID: {}", fileId);
+    log.info("[file] 파일 삭제 완료 - ID: {}", fileId);
   }
 
   // === S3 Operations ===

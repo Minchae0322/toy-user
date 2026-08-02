@@ -65,11 +65,11 @@ public class FileService {
           .build();
 
       AttachmentFile savedFile = attachmentFileRepository.save(attachmentFile);
-      log.info("파일 업로드 성공 - ID: {}, 파일명: {}, 스토리지: {}", savedFile.getId(), originalFilename, storageType);
+      log.info("[file] 파일 업로드 성공 - ID: {}, 파일명: {}, 스토리지: {}", savedFile.getId(), originalFilename, storageType);
       return AttachmentFileResponse.from(savedFile);
 
     } catch (Exception e) {
-      log.error("파일 업로드 실패: {}", originalFilename, e);
+      log.error("[file] 파일 업로드 실패: {}", originalFilename, e);
       throw new FileException(FileErrorCode.FILE_UPLOAD_FAILED, originalFilename);
     }
   }
@@ -101,14 +101,14 @@ public class FileService {
                 .build();
 
           } catch (Exception e) {
-            log.error("파일 저장 실패: {}", originalFilename, e);
+            log.error("[file] 파일 저장 실패: {}", originalFilename, e);
             throw new FileException(FileErrorCode.FILE_UPLOAD_FAILED, originalFilename);
           }
         })
         .toList();
 
     List<AttachmentFile> savedFiles = attachmentFileRepository.saveAll(attachmentFiles);
-    log.info("파일 {} 건 업로드 성공, 스토리지: {}", savedFiles.size(), storageType);
+    log.info("[file] 파일 {} 건 업로드 성공, 스토리지: {}", savedFiles.size(), storageType);
 
     return savedFiles.stream()
         .map(AttachmentFileResponse::from)
@@ -123,7 +123,7 @@ public class FileService {
     try {
       return fileStorageService.load(file.getStoreFileNm());
     } catch (Exception e) {
-      log.error("파일 로드 실패 - ID: {}, 파일명: {}", fileId, file.getStoreFileNm(), e);
+      log.error("[file] 파일 로드 실패 - ID: {}, 파일명: {}", fileId, file.getStoreFileNm(), e);
       throw new FileException(FileErrorCode.FILE_DOWNLOAD_FAILED, file.getOrgFileNm());
     }
   }
@@ -144,7 +144,7 @@ public class FileService {
     try {
       fileStorageService.delete(file.getStoreFileNm());
       attachmentFileRepository.delete(file);
-      log.info("파일 삭제 성공 - ID: {}, 파일명: {}", fileId, file.getOrgFileNm());
+      log.info("[file] 파일 삭제 성공 - ID: {}, 파일명: {}", fileId, file.getOrgFileNm());
     } catch (Exception e) {
       throw new FileException(FileErrorCode.FILE_DELETE_FAILED, "ID: " + fileId);
     }

@@ -46,10 +46,10 @@ public class UserNotificationKafkaPublisher {
         notificationKafkaTemplate.send(eventsTopic, key, payload)
             .whenComplete((result, ex) -> {
                 if (ex != null) {
-                    log.error("알림 이벤트 발행 실패 - type: {}, userId: {}",
+                    log.error("[kafka] 알림 이벤트 발행 실패 - type: {}, userId: {}",
                         payload.getType(), payload.getUserId(), ex);
                 } else {
-                    log.debug("알림 이벤트 발행 - type: {}, userId: {}, offset: {}",
+                    log.debug("[kafka] 알림 이벤트 발행 - type: {}, userId: {}, offset: {}",
                         payload.getType(), payload.getUserId(),
                         result.getRecordMetadata().offset());
                 }

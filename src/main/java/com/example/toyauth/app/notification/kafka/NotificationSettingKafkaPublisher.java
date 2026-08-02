@@ -56,9 +56,9 @@ public class NotificationSettingKafkaPublisher {
                 if (ex != null) {
                     // 실패 시에도 DB 는 이미 커밋된 상태 — chat-service 카피가 잠시 stale 할 수 있음.
                     // 운영 단계에선 outbox 패턴 도입 검토.
-                    log.error("알림 설정 동기화 발행 실패 - key: {}, payload: {}", key, payload, ex);
+                    log.error("[kafka] 알림 설정 동기화 발행 실패 - key: {}, payload: {}", key, payload, ex);
                 } else {
-                    log.debug("알림 설정 동기화 발행 - key: {}, offset: {}", key,
+                    log.debug("[kafka] 알림 설정 동기화 발행 - key: {}, offset: {}", key,
                         result.getRecordMetadata().offset());
                 }
             });

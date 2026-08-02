@@ -13,7 +13,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(RestApiException.class)
     public ResponseEntity<Object> handleCustomException(RestApiException e) {
         ErrorCode errorCode = e.getErrorCode();
-        log.warn("handleCustomException: {}", errorCode.name(), e);
+        log.warn("[api-error] handleCustomException: {}", errorCode.name(), e);
         return handleExceptionInternal(errorCode);
     }
 
@@ -22,14 +22,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler(FileException.class)
     public ResponseEntity<Object> handleFileException(FileException e) {
-        log.warn("handleFileException", e);
+        log.warn("[api-error] handleFileException", e);
         ErrorCode errorCode = e.getErrorCode();
         return handleExceptionInternal(errorCode);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleIllegalArgument(IllegalArgumentException e) {
-        log.warn("handleIllegalArgument", e);
+        log.warn("[api-error] handleIllegalArgument", e);
         ErrorCode errorCode = CommonErrorCode.INVALID_PARAMETER;
         return handleExceptionInternal(errorCode, e.getMessage());
     }
@@ -38,7 +38,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({Exception.class})
     public ResponseEntity<Object> handleAllException(Exception ex) {
         // 예상 못 한 예외 = 500 — 요청이 실패로 끝났으므로 WARN이 아니라 ERROR다 (R7)
-        log.error("handleAllException", ex);
+        log.error("[api-error] handleAllException", ex);
         ErrorCode errorCode = CommonErrorCode.INTERNAL_SERVER_ERROR;
         return handleExceptionInternal(errorCode);
     }

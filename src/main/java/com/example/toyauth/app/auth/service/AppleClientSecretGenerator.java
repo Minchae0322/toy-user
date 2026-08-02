@@ -38,7 +38,7 @@ public class AppleClientSecretGenerator {
         Instant now = Instant.now();
         Instant exp = now.plus(EXPIRATION_SECONDS, ChronoUnit.SECONDS);
 
-        log.info("Apple client_secret JWT 생성: kid={} iss={} sub={} aud={} exp={}",
+        log.info("[auth-login] Apple client_secret JWT 생성: kid={} iss={} sub={} aud={} exp={}",
             properties.getKeyId(), properties.getTeamId(), properties.getClientId(), APPLE_AUDIENCE, exp);
 
         return Jwts.builder()
@@ -58,7 +58,7 @@ public class AppleClientSecretGenerator {
     private void validateProperties() {
         if (isBlank(properties.getTeamId()) || isBlank(properties.getKeyId())
             || isBlank(properties.getClientId()) || isBlank(properties.getPrivateKey())) {
-            log.error("Apple OAuth 자격증명 누락: teamId={} keyId={} clientId={} privateKeyPresent={}",
+            log.error("[auth-login] Apple OAuth 자격증명 누락: teamId={} keyId={} clientId={} privateKeyPresent={}",
                 properties.getTeamId(), properties.getKeyId(), properties.getClientId(),
                 !isBlank(properties.getPrivateKey()));
             throw new IllegalStateException("Apple OAuth 자격증명이 설정되지 않았습니다 (app.oauth2.apple.*)");
@@ -78,7 +78,7 @@ public class AppleClientSecretGenerator {
             byte[] der = Base64.getDecoder().decode(pem);
             return KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(der));
         } catch (Exception e) {
-            log.error("Apple private key 로드 실패: {}", e.getMessage());
+            log.error("[auth-login] Apple private key 로드 실패: {}", e.getMessage());
             throw new IllegalStateException("Apple private key 로드 실패", e);
         }
     }

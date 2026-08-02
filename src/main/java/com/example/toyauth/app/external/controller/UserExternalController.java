@@ -35,21 +35,21 @@ public class UserExternalController {
   @GetMapping("/{userId}")
   @Operation(summary = "단일 활성 사용자 조회")
   public ResponseEntity<UserExternalDto> getActivateUserInfo(@PathVariable Long userId) {
-    log.info("외부 사용자 조회 - userId: {}", userId);
+    log.info("[external-api] 외부 사용자 조회 - userId: {}", userId);
     return ResponseEntity.ok(userService.getUserForExternal(userId));
   }
 
   @GetMapping("")
   @Operation(summary = "활성 사용자 목록 조회")
   public ResponseEntity<List<UserExternalDto>> getUserInfos(@RequestParam List<Long> userIds) {
-    log.info("외부 사용자 목록 조회 - userIds: {}", userIds);
+    log.info("[external-api] 외부 사용자 목록 조회 - userIds: {}", userIds);
     return ResponseEntity.ok(userService.getUsersForExternal(userIds));
   }
 
   @GetMapping("/{userId}/followings")
   @Operation(summary = "사용자 팔로잉 아이디 목록 조회")
   public ResponseEntity<List<Long>> getUserFollowings(@PathVariable Long userId) {
-    log.info("팔로잉 목록 조회 - userId: {}", userId);
+    log.info("[external-api] 팔로잉 목록 조회 - userId: {}", userId);
     return ResponseEntity.ok(userService.getUserFollowingIds(userId));
   }
 
@@ -59,7 +59,7 @@ public class UserExternalController {
       description = "발송 측에서 토큰만 즉시 필요하거나 카프카 카피본 폴백 용도로 사용"
   )
   public ResponseEntity<List<String>> getUserFcmTokens(@PathVariable Long userId) {
-    log.info("외부 FCM 토큰 조회 - userId: {}", userId);
+    log.info("[external-api] 외부 FCM 토큰 조회 - userId: {}", userId);
     return ResponseEntity.ok(userService.getFcmTokensForExternal(userId));
   }
 
@@ -70,7 +70,7 @@ public class UserExternalController {
   )
   public ResponseEntity<List<UserFcmTokensExternalDto>> getUsersFcmTokens(
       @RequestParam List<Long> userIds) {
-    log.info("외부 FCM 토큰 다건 조회 - userIds: {}", userIds);
+    log.info("[external-api] 외부 FCM 토큰 다건 조회 - userIds: {}", userIds);
     return ResponseEntity.ok(userService.getFcmTokensForExternal(userIds));
   }
 
@@ -82,7 +82,7 @@ public class UserExternalController {
   )
   public ResponseEntity<NotificationSettingsExternalDto> getUserNotificationSettings(
       @PathVariable Long userId) {
-    log.info("외부 알림 설정 조회 - userId: {}", userId);
+    log.info("[external-api] 외부 알림 설정 조회 - userId: {}", userId);
     return ResponseEntity.ok(notificationSettingService.getSettingsForExternal(userId));
   }
 
@@ -95,7 +95,7 @@ public class UserExternalController {
   )
   public ResponseEntity<List<NotificationSettingsExternalDto>> getUsersNotificationSettings(
       @Valid @RequestBody NotificationSettingsBatchRequest request) {
-    log.info("외부 알림 설정 다건 조회 - userIds count: {}", request.userIds().size());
+    log.info("[external-api] 외부 알림 설정 다건 조회 - userIds count: {}", request.userIds().size());
     return ResponseEntity.ok(notificationSettingService.getSettingsForExternal(request.userIds()));
   }
 

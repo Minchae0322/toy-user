@@ -92,7 +92,7 @@ public class EmailVerificationService {
         try {
             validateAttemptLimit(request.email());
         } catch (RestApiException e) {
-            log.error("[이메일 인증] 이메일 코드 인증 5회 실패 {}", request.email());
+            log.error("[email] 이메일 코드 인증 5회 실패 {}", request.email());
             removeCodeAndAttempt(request.email());
             throw e;
         }
@@ -217,7 +217,7 @@ public class EmailVerificationService {
         // 토큰에 이메일 저장 (10분 TTL)
         redisTemplate.opsForValue().set(key, token, TOKEN_EXPIRATION);
 
-        log.info("[이메일 인증] 인증 토큰 생성: {} → {}", email, token);
+        log.info("[email] 인증 토큰 생성: {} → {}", email, token);
         return token;
     }
 

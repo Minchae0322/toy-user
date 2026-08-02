@@ -112,7 +112,7 @@ public class FcmTokenService {
         Long oldUserId = stranger.getUserId();
         String oldDeviceId = stranger.getDeviceId();
 
-        log.info("[FCM] 토큰 소유권 이전 - userId={}, deviceId={} → newUserId={}, newDeviceId={}",
+        log.info("[fcm] 토큰 소유권 이전 - userId={}, deviceId={} → newUserId={}, newDeviceId={}",
             oldUserId, oldDeviceId, newUserId, newDeviceId);
         stranger.transferOwnership(newUserId, newDeviceId, now);
 
@@ -141,7 +141,7 @@ public class FcmTokenService {
 
         Optional<FcmToken> existing = fcmTokenRepository.findByUserIdAndToken(userId, request.getToken());
         if (existing.isEmpty()) {
-            log.debug("[FCM] 삭제 대상 없음 - userId={}", userId);
+            log.debug("[fcm] 삭제 대상 없음 - userId={}", userId);
             return;
         }
 

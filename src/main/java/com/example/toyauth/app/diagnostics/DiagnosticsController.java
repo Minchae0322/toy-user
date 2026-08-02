@@ -27,11 +27,11 @@ public class DiagnosticsController {
 
         String ip = clientIp(request);
         if (body == null) {
-            log.warn("[WS-FAIL] ip={} empty-body", ip);
+            log.warn("[diagnostics] ip={} empty-body", ip);
             return ResponseEntity.noContent().build();
         }
 
-        log.warn("[WS-FAIL] ip={} userId={} deviceId={} attempts={} online={} ua=\"{}\" wsURL={} lastError=\"{}\" ts={}",
+        log.warn("[diagnostics] ip={} userId={} deviceId={} attempts={} online={} ua=\"{}\" wsURL={} lastError=\"{}\" ts={}",
                 ip,
                 body.userId(),
                 truncate(body.deviceId(), MAX_DEVICE_ID_LEN),

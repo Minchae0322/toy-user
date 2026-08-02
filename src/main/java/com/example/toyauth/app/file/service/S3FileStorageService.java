@@ -50,11 +50,11 @@ public class S3FileStorageService implements FileStorageService {
 
       String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key);
 
-      log.info("S3 파일 업로드 성공: {}", key);
+      log.info("[file] S3 파일 업로드 성공: {}", key);
       return fileUrl;
 
     } catch (IOException e) {
-      log.error("S3 파일 업로드 실패: {}", storeFileName, e);
+      log.error("[file] S3 파일 업로드 실패: {}", storeFileName, e);
       throw new RuntimeException("S3 파일 저장에 실패했습니다.", e);
     }
   }
@@ -93,10 +93,10 @@ public class S3FileStorageService implements FileStorageService {
 
       s3Client.deleteObject(deleteObjectRequest);
 
-      log.info("S3 파일 삭제 성공: {}", key);
+      log.info("[file] S3 파일 삭제 성공: {}", key);
 
     } catch (Exception e) {
-      log.error("S3 파일 삭제 실패: {}", storeFileName, e);
+      log.error("[file] S3 파일 삭제 실패: {}", storeFileName, e);
       throw new RuntimeException("S3 파일 삭제에 실패했습니다.", e);
     }
   }

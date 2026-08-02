@@ -41,7 +41,7 @@ public class EmailSendHistoryService {
         historyRepository.findById(historyId)
             .ifPresentOrElse(
                 EmailSendHistory::markSuccess,
-                () -> log.warn("[history] markSuccess: id={} 미존재", historyId)
+                () -> log.warn("[email] markSuccess: id={} 미존재", historyId)
             );
     }
 
@@ -53,7 +53,7 @@ public class EmailSendHistoryService {
         historyRepository.findById(historyId)
             .ifPresentOrElse(
                 h -> h.markFailed(errorMessage, retryCount),
-                () -> log.warn("[history] markFailed: id={} 미존재", historyId)
+                () -> log.warn("[email] markFailed: id={} 미존재", historyId)
             );
     }
 }
